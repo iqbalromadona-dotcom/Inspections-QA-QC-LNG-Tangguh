@@ -3765,6 +3765,12 @@ Area akan dihapus dari daftar pilihan. Data BOQ (${linkedBoq} item) dan log insp
       return value.replace(/\s+/g, "").toUpperCase();
     }
 
+    // Kunci pembanding toleran hanya untuk kehilangan tanda hubung saat scan.
+    // Kode asli di Tag_Register tidak pernah diubah oleh normalisasi ini.
+    function normalizeBarcodeIdentity(rawValue) {
+      return normalizeBarcodeText(rawValue).replace(/-/g, "");
+    }
+
     function clearInspectionSelectionAfterBarcodeError(message) {
       const codeSelect = document.getElementById("fInspKode");
       if (codeSelect) codeSelect.value = "";
@@ -3776,25 +3782,67 @@ Area akan dihapus dari daftar pilihan. Data BOQ (${linkedBoq} item) dan log insp
       }
     }
 
+    function buildRegisteredJakartaBarcodeMatch(registration, scannedCode, scanCorrection) {
+      const registeredTagCode = normalizeBarcodeText(registration.tagCode);
+      const item = boqItems.find(x => x.bangunan === registration.bangunan && x.kodeItem === registration.kodeItem);
+      if (!item) {
+        return {match:null,error:`Tag ${registeredTagCode} terdaftar, tetapi BOQ ${registration.bangunan}/${registration.kodeItem} tidak ditemukan. Periksa master BOQ.`};
+      }
+
+      const rawUnitList = String(registration.unitList == null ? "" : registration.unitList).trim();
+      const units = rawUnitList ? rawUnitList.split(",").map(unit => unit.trim()) : [];
+      const validUnitFormat = units.length > 0 && units.every(unit => /^\d{1,6}$/.test(unit));
+      const uniqueUnits = new Set(units);
+      if (!validUnitFormat || uniqueUnits.size !== units.length || units.length !== Number(registration.qty)) {
+        return {match:null,error:`Mapping nomor unit pada Tag_Register untuk ${registeredTagCode} tidak valid. Periksa kolom unitList dan Qty pada Tag_Register.`};
+      }
+
+      return {
+        match:{
+          item,
+          tagCode:registeredTagCode,
+          registration,
+          unitList:units.join(","),
+          scannedCode:normalizeBarcodeText(scannedCode),
+          scanCorrection:Boolean(scanCorrection)
+        },
+        error:""
+      };
+    }
+
     function findJakartaBarcodeMatch(code) {
       const normalizedCode = normalizeBarcodeText(code);
-      const registeredMatches = tagRegistry.filter(tag => normalizeBarcodeText(tag.tagCode) === normalizedCode);
-      if (registeredMatches.length > 1) {
+
+      // PRIORITAS 1: kecocokan persis dengan kode resmi di Tag_Register.
+      const exactRegisteredMatches = tagRegistry.filter(tag => normalizeBarcodeText(tag.tagCode) === normalizedCode);
+      if (exactRegisteredMatches.length > 1) {
         return {match:null,error:`Kode Tag ${normalizedCode} terdaftar lebih dari satu kali. Periksa Tag_Register.`};
       }
-      if (registeredMatches.length === 1) {
-        const registration = registeredMatches[0];
-        const item = boqItems.find(x => x.bangunan === registration.bangunan && x.kodeItem === registration.kodeItem);
-        if (!item) return {match:null,error:`Tag ${normalizedCode} terdaftar, tetapi BOQ ${registration.bangunan}/${registration.kodeItem} tidak ditemukan. Periksa master BOQ.`};
-        const units = String(registration.unitList || "").split(",").map(unit => unit.trim()).filter(Boolean);
-        if (!units.length || units.length !== Number(registration.qty)) {
-          return {match:null,error:`Mapping nomor unit pada Tag_Register untuk ${normalizedCode} tidak valid. Periksa registrasi.`};
-        }
-        return {match:{item,tagCode:normalizedCode,registration,unitList:units.join(",")},error:""};
+      if (exactRegisteredMatches.length === 1) {
+        return buildRegisteredJakartaBarcodeMatch(exactRegisteredMatches[0], normalizedCode, false);
+      }
+
+      // PRIORITAS 2: toleransi jika scanner kehilangan tanda hubung.
+      // Contoh: OFC-P1-1001 dapat dicocokkan ke OFC-P1-1-001 hanya jika unik.
+      const scanIdentity = normalizeBarcodeIdentity(normalizedCode);
+      const separatorTolerantMatches = tagRegistry.filter(tag =>
+        normalizeBarcodeIdentity(tag.tagCode) === scanIdentity
+      );
+      if (separatorTolerantMatches.length > 1) {
+        const candidates = separatorTolerantMatches.slice(0, 5).map(tag => normalizeBarcodeText(tag.tagCode));
+        const suffix = separatorTolerantMatches.length > candidates.length ? ", ..." : "";
+        return {
+          match:null,
+          error:`Hasil scan ${normalizedCode} tidak memiliki tanda hubung yang sama dengan kode registrasi dan cocok dengan lebih dari satu tag (${candidates.join("; ")}${suffix}). Tidak ada BOQ yang dipilih agar tidak salah mapping. Periksa format barcode atau registrasi.`
+        };
+      }
+      if (separatorTolerantMatches.length === 1) {
+        return buildRegisteredJakartaBarcodeMatch(separatorTolerantMatches[0], normalizedCode, true);
       }
 
       // Kompatibilitas: barcode lama yang belum masuk registry masih dapat memilih BOQ,
       // tetapi nomor unit tetap dipilih manual dan tidak ditebak dari akhiran kode tag.
+      // Fallback legacy tetap menggunakan kecocokan PERSIS; tidak menggunakan fuzzy match.
       const tagMatches = [];
       const plainItemMatches = [];
       for (const item of boqItems) {
@@ -4021,7 +4069,10 @@ Area akan dihapus dari daftar pilihan. Data BOQ (${linkedBoq} item) dan log insp
       if (fb) {
         fb.className = "scan-feedback ok";
         if (result.match.registration) {
-          fb.textContent = `Barcode ${scannedTag} cocok. Area ${matchedItem.bangunan}, BOQ ${matchedItem.kodeItem}, dan ${autoSelectedQty} nomor unit (${result.match.unitList}) otomatis dipilih.`;
+          const correctionMessage = result.match.scanCorrection
+            ? ` Hasil scan ${result.match.scannedCode} dicocokkan ke kode registrasi ${scannedTag} karena tanda hubung berbeda/hilang.`
+            : "";
+          fb.textContent = `Barcode ${scannedTag} cocok.${correctionMessage} Area ${matchedItem.bangunan}, BOQ ${matchedItem.kodeItem}, dan ${autoSelectedQty} nomor unit (${result.match.unitList}) otomatis dipilih.`;
         } else {
           fb.textContent = `Barcode ${scannedTag || code} cocok dengan BOQ ${matchedItem.kodeItem}. Tag belum terdaftar; nomor unit harus dipilih manual. Daftarkan tag melalui menu Registrasi Kode Tag Fisik agar unit terpilih otomatis.`;
         }
