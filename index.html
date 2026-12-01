@@ -1472,7 +1472,7 @@
     <div class="modal" style="max-width:500px; text-align:center;">
       <div class="modal-title" id="bcModalTitle">Scan Barcode Tagging Fisik</div>
       <div class="modal-desc" id="bcModalDesc">Arahkan kamera ke barcode fisik atau gunakan alat barcode scanner</div>
-      <video id="bcVideoEl" class="cam-video" autoplay playsinline></video>
+      <video id="bcVideoEl" class="cam-video" autoplay playsinline muted></video>
       <div id="bcCamNotice" style="font-size:0.76rem; color:var(--slate-600); margin:6px 0;">Menunggu deteksi barcode dari kamera...</div>
       <div style="display:flex; gap:6px; margin-top:10px;">
         <input type="text" id="bcModalManualInp" class="form-control" placeholder="Atau scan/ketik kode di sini lalu Enter..." onkeydown="if(event.key==='Enter'){event.preventDefault(); confirmModalBarcode();}" />
@@ -1803,6 +1803,9 @@
     let bcStream = null;
     let bcAnimFrame = null;
     let bcScanGeneration = 0;
+    let bcWasmScanTimer = null;
+    let bcWasmReaderPromise = null;
+    let bcWasmCdnBase = "https://cdn.jsdelivr.net/npm";
     let papuaScanQuery = "";
 
     // Peta Kode Warna Fleksibel (untuk Document Control)
@@ -3877,6 +3880,157 @@ Area akan dihapus dari daftar pilihan. Data BOQ (${linkedBoq} item) dan log insp
       return {match:null,error:`Barcode ${normalizedCode} tidak cocok secara persis dengan Tag_Register maupun Master BOQ.`};
     }
 
+    // ZXing-C++ WebAssembly fallback untuk Safari/iPhone dan browser tanpa BarcodeDetector.
+    // Library dimuat hanya saat scanner dibuka agar dashboard tidak ikut melambat.
+    function loadZXingWasmReader() {
+      if (window.ZXingWASM && typeof window.ZXingWASM.readBarcodes === "function") {
+        return Promise.resolve(window.ZXingWASM);
+      }
+      if (bcWasmReaderPromise) return bcWasmReaderPromise;
+
+      bcWasmReaderPromise = new Promise((resolve, reject) => {
+        const sources = [
+          "https://cdn.jsdelivr.net/npm/zxing-wasm@3.1.8/dist/iife/reader/index.js",
+          "https://unpkg.com/zxing-wasm@3.1.8/dist/iife/reader/index.js"
+        ];
+        let sourceIndex = 0;
+
+        const tryNextSource = () => {
+          if (sourceIndex >= sources.length) {
+            bcWasmReaderPromise = null;
+            reject(new Error("Mesin pembaca QR tidak dapat dimuat. Periksa koneksi internet, lalu coba kembali."));
+            return;
+          }
+
+          const script = document.createElement("script");
+          script.src = sources[sourceIndex++];
+          bcWasmCdnBase = script.src.indexOf("unpkg.com") >= 0
+            ? "https://unpkg.com"
+            : "https://cdn.jsdelivr.net/npm";
+          script.async = true;
+          script.crossOrigin = "anonymous";
+          script.onload = () => {
+            if (window.ZXingWASM && typeof window.ZXingWASM.readBarcodes === "function") {
+              resolve(window.ZXingWASM);
+            } else {
+              script.remove();
+              tryNextSource();
+            }
+          };
+          script.onerror = () => {
+            script.remove();
+            tryNextSource();
+          };
+          document.head.appendChild(script);
+        };
+
+        tryNextSource();
+      });
+
+      return bcWasmReaderPromise;
+    }
+
+    async function startWasmBarcodeScan(video, scanMode, scanGeneration, notice) {
+      if (bcAnimFrame) {
+        cancelAnimationFrame(bcAnimFrame);
+        bcAnimFrame = null;
+      }
+      if (bcWasmScanTimer) {
+        clearTimeout(bcWasmScanTimer);
+        bcWasmScanTimer = null;
+      }
+
+      notice.textContent = "Kamera aktif. Memuat mesin pembaca QR yang kompatibel dengan iPhone...";
+      let zxing;
+      try {
+        zxing = await loadZXingWasmReader();
+      } catch (error) {
+        if (scanGeneration !== bcScanGeneration) return;
+        notice.textContent = (error.message || "Mesin pembaca QR gagal dimuat.") + " Gunakan kolom kode manual atau scanner fisik.";
+        return;
+      }
+      if (scanGeneration !== bcScanGeneration || !bcStream) return;
+      if (typeof zxing.prepareZXingModule === "function") {
+        zxing.prepareZXingModule({
+          overrides: {
+            locateFile: (path, prefix) => path.endsWith(".wasm")
+              ? `${bcWasmCdnBase}/zxing-wasm@3.1.8/dist/reader/${path}`
+              : prefix + path
+          }
+        });
+      }
+
+      notice.textContent = "Scanner aktif. Arahkan QR/barcode ke kamera dan tahan beberapa saat...";
+      const canvas = document.createElement("canvas");
+      const context = canvas.getContext("2d", { willReadFrequently: true });
+      if (!context) {
+        notice.textContent = "Browser tidak dapat memproses gambar kamera. Gunakan kolom kode manual.";
+        return;
+      }
+
+      let decoding = false;
+      let consecutiveDecodeErrors = 0;
+      let lastNoCodeNotice = 0;
+      const scanFrame = async () => {
+        if (scanGeneration !== bcScanGeneration || !bcStream) return;
+
+        if (!decoding && video.readyState >= 2 && video.videoWidth > 0 && video.videoHeight > 0) {
+          decoding = true;
+          try {
+            // Batasi ukuran frame agar proses WASM tetap ringan pada iPhone.
+            const maxWidth = 960;
+            const scale = Math.min(1, maxWidth / video.videoWidth);
+            const width = Math.max(1, Math.round(video.videoWidth * scale));
+            const height = Math.max(1, Math.round(video.videoHeight * scale));
+            if (canvas.width !== width || canvas.height !== height) {
+              canvas.width = width;
+              canvas.height = height;
+            }
+            context.drawImage(video, 0, 0, width, height);
+            const imageData = context.getImageData(0, 0, width, height);
+            const results = await zxing.readBarcodes(imageData, {
+              formats: ["QRCode", "Code128", "Code39", "EAN13", "EAN8", "UPCA", "UPCE", "DataMatrix"],
+              tryHarder: true,
+              maxNumberOfSymbols: 1
+            });
+
+            if (scanGeneration !== bcScanGeneration) return;
+            consecutiveDecodeErrors = 0;
+            const detected = Array.isArray(results) ? results.find(result => result && result.text) : null;
+            if (detected) {
+              const rawCode = detected.text;
+              closeBarcodeScanner();
+              if (scanMode === "jakarta") processJakartaBarcode(rawCode);
+              else processPapuaBarcode(rawCode);
+              return;
+            }
+
+            const now = Date.now();
+            if (now - lastNoCodeNotice > 5000) {
+              notice.textContent = "Scanner aktif — dekatkan QR ke kamera, pastikan fokus dan cahaya cukup...";
+              lastNoCodeNotice = now;
+            }
+          } catch (error) {
+            consecutiveDecodeErrors++;
+            console.warn("ZXing WASM scan frame error:", error);
+            if (consecutiveDecodeErrors >= 3) {
+              notice.textContent = "Mesin pembaca QR gagal dijalankan. Periksa koneksi internet dan muat ulang aplikasi, atau gunakan kolom kode manual.";
+              return;
+            }
+          } finally {
+            decoding = false;
+          }
+        }
+
+        if (scanGeneration === bcScanGeneration && bcStream) {
+          // 5 decode/detik cukup responsif dan mengurangi beban baterai/perangkat.
+          bcWasmScanTimer = setTimeout(scanFrame, 200);
+        }
+      };
+
+      scanFrame();
+    }
+
     async function openBarcodeScanner(mode) {
       closeBarcodeScanner();
       const scanGeneration = ++bcScanGeneration;
@@ -3898,14 +4052,23 @@ Area akan dihapus dari daftar pilihan. Data BOQ (${linkedBoq} item) dan log insp
       manualInp.value = "";
       video.removeAttribute("src");
       video.srcObject = null;
+      video.muted = true;
+      video.playsInline = true;
+      video.setAttribute("muted", "");
+      video.setAttribute("playsinline", "");
       video.style.display = "none";
       modal.classList.add("show");
       notice.textContent = "Mengaktifkan kamera...";
-      setTimeout(() => manualInp.focus(), 150);
+      // Jangan membuka keyboard virtual otomatis pada iPhone; pengguna dapat mengetik manual bila perlu.
+      const isTouchDevice = ("ontouchstart" in window) || (navigator.maxTouchPoints > 0);
+      if (!isTouchDevice) setTimeout(() => manualInp.focus(), 150);
 
       try {
+        if (!navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== "function") {
+          throw new Error("Browser tidak menyediakan akses kamera. Buka aplikasi melalui HTTPS di Safari.");
+        }
         const stream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: { ideal: "environment" } },
+          video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 }, height: { ideal: 960 } },
           audio: false
         });
         if (scanGeneration !== bcScanGeneration) {
@@ -3915,16 +4078,30 @@ Area akan dihapus dari daftar pilihan. Data BOQ (${linkedBoq} item) dan log insp
         bcStream = stream;
         video.srcObject = stream;
         video.style.display = "block";
+        await video.play();
+        if (scanGeneration !== bcScanGeneration) return;
 
+        let detector = null;
         if ("BarcodeDetector" in window) {
-          notice.textContent = "Kamera aktif — arahkan barcode ke kamera...";
-          const detector = new BarcodeDetector({
-            formats: ["code_128", "code_39", "ean_13", "ean_8", "qr_code", "data_matrix", "upc_a"]
-          });
+          try {
+            let formats = ["code_128", "code_39", "ean_13", "ean_8", "qr_code", "data_matrix", "upc_a", "upc_e"];
+            if (typeof BarcodeDetector.getSupportedFormats === "function") {
+              const supported = await BarcodeDetector.getSupportedFormats();
+              formats = formats.filter(format => supported.includes(format));
+            }
+            detector = new BarcodeDetector(formats.length ? { formats } : undefined);
+          } catch (nativeError) {
+            console.warn("BarcodeDetector tidak dapat digunakan; beralih ke ZXing WASM:", nativeError);
+          }
+        }
+
+        if (detector) {
+          notice.textContent = "Kamera aktif — arahkan QR/barcode ke kamera...";
+          let nativeErrors = 0;
           const scanLoop = async () => {
             if (scanGeneration !== bcScanGeneration || !bcStream) return;
             try {
-              if (video.readyState === video.HAVE_ENOUGH_DATA) {
+              if (video.readyState >= 2) {
                 const barcodes = await detector.detect(video);
                 if (scanGeneration !== bcScanGeneration) return;
                 if (barcodes && barcodes.length > 0) {
@@ -3935,26 +4112,41 @@ Area akan dihapus dari daftar pilihan. Data BOQ (${linkedBoq} item) dan log insp
                   return;
                 }
               }
-            } catch (e) {
-              // Deteksi dilanjutkan pada frame berikutnya.
+            } catch (error) {
+              nativeErrors++;
+              if (nativeErrors >= 3) {
+                console.warn("BarcodeDetector gagal berulang; beralih ke ZXing WASM:", error);
+                await startWasmBarcodeScan(video, scanMode, scanGeneration, notice);
+                return;
+              }
             }
-            if (scanGeneration === bcScanGeneration) {
+            if (scanGeneration === bcScanGeneration && bcStream) {
               bcAnimFrame = requestAnimationFrame(scanLoop);
             }
           };
           bcAnimFrame = requestAnimationFrame(scanLoop);
         } else {
-          notice.textContent = "Kamera aktif. Jika browser tidak mendukung pembacaan otomatis, gunakan scanner fisik atau kolom kode.";
+          await startWasmBarcodeScan(video, scanMode, scanGeneration, notice);
         }
       } catch (err) {
         if (scanGeneration !== bcScanGeneration) return;
+        if (bcStream) {
+          bcStream.getTracks().forEach(track => track.stop());
+          bcStream = null;
+        }
+        video.pause();
+        video.srcObject = null;
         video.style.display = "none";
-        notice.textContent = "Kamera tidak tersedia — gunakan scanner fisik atau ketik kode secara manual.";
+        notice.textContent = (err.message || "Kamera tidak tersedia atau izin kamera ditolak.") + " Pastikan aplikasi dibuka melalui HTTPS dan izin kamera diaktifkan.";
       }
     }
 
     function closeBarcodeScanner() {
       bcScanGeneration++;
+      if (bcWasmScanTimer) {
+        clearTimeout(bcWasmScanTimer);
+        bcWasmScanTimer = null;
+      }
       if (bcAnimFrame) {
         cancelAnimationFrame(bcAnimFrame);
         bcAnimFrame = null;
