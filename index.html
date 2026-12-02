@@ -315,24 +315,39 @@
     }
     td { padding: 9px 10px; border-bottom: 1px solid var(--slate-200); vertical-align: middle; }
 
-    /* Dashboard BOQ: kolom angka dibuat ringkas agar tabel proporsional pada layar desktop. */
+    /* Dashboard BOQ: kode dan deskripsi diberi ruang serta wajib membungkus teks agar tidak bertumpuk. */
     .table-wrap table.dashboard-boq-table {
       width:100%; min-width:0; table-layout:fixed; font-size:0.73rem;
     }
     .dashboard-boq-table th {
-      padding:7px 4px; font-size:0.68rem; line-height:1.2; text-align:center;
+      padding:8px 5px; font-size:0.68rem; line-height:1.25; text-align:center;
       white-space:normal; overflow-wrap:anywhere; vertical-align:middle;
     }
     .dashboard-boq-table td {
-      padding:7px 5px; font-size:0.73rem; vertical-align:middle;
+      padding:8px 6px; font-size:0.73rem; line-height:1.35; vertical-align:middle;
+      min-width:0;
     }
-    .dashboard-boq-table td:nth-child(1),
-    .dashboard-boq-table td:nth-child(2) { white-space:nowrap; }
-    .dashboard-boq-table td:nth-child(3) { overflow-wrap:anywhere; }
+    .dashboard-boq-table td:nth-child(1) { white-space:nowrap; }
+    .dashboard-boq-table td:nth-child(2) {
+      white-space:normal; overflow-wrap:anywhere; word-break:normal;
+    }
+    .dashboard-boq-table td:nth-child(2) strong { display:block; overflow-wrap:anywhere; }
+    .dashboard-boq-table td:nth-child(3) {
+      white-space:normal; overflow-wrap:anywhere; word-break:normal;
+    }
     .dashboard-boq-table td:nth-child(4),
     .dashboard-boq-table td:nth-child(5) { text-align:center; }
+    .dashboard-boq-table td:nth-child(6),
+    .dashboard-boq-table td:nth-child(7),
+    .dashboard-boq-table td:nth-child(8),
+    .dashboard-boq-table td:nth-child(9),
+    .dashboard-boq-table td:nth-child(10),
+    .dashboard-boq-table td:nth-child(11),
+    .dashboard-boq-table td:nth-child(12),
+    .dashboard-boq-table td:nth-child(13) { white-space:nowrap; }
+    .dashboard-boq-table td:nth-child(15) { min-width:0; }
     @media (max-width:900px) {
-      .table-wrap table.dashboard-boq-table { min-width:1050px; }
+      .table-wrap table.dashboard-boq-table { min-width:1180px; }
     }
     tfoot td { background: var(--slate-100); font-weight: 800; border-top: 2px solid var(--border); }
     tr:hover td { background: var(--slate-50); }
@@ -798,21 +813,21 @@
               <div class="table-wrap">
                 <table class="dashboard-boq-table">
                   <colgroup>
-                    <col style="width:5%;">
-                    <col style="width:5%;">
-                    <col style="width:20.5%;">
-                    <col style="width:4.5%;">
-                    <col style="width:6%;">
-                    <col style="width:5%;">
                     <col style="width:7%;">
+                    <col style="width:8.5%;">
+                    <col style="width:17%;">
+                    <col style="width:4.5%;">
+                    <col style="width:7%;">
+                    <col style="width:4.5%;">
+                    <col style="width:6.5%;">
                     <col style="width:5%;">
                     <col style="width:8%;">
+                    <col style="width:3.5%;">
+                    <col style="width:5%;">
                     <col style="width:4%;">
                     <col style="width:5%;">
-                    <col style="width:4.5%;">
-                    <col style="width:5.5%;">
                     <col style="width:7%;">
-                    <col style="width:8%;">
+                    <col style="width:7.5%;">
                   </colgroup>
                   <thead>
                     <tr>
