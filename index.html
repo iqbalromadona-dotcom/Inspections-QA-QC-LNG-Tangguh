@@ -117,8 +117,8 @@
       flex: 0 0 auto;
       align-items: center;
       justify-content: center;
-      width: clamp(180px, 20vw, 242px);
-      padding: 7px 9px;
+      width: clamp(230px, 28vw, 330px);
+      padding: 9px 11px;
       overflow: hidden;
       background: #fff;
       border: 1px solid rgba(255,255,255,.8);
@@ -212,6 +212,7 @@
     }
     .login-auth-panel {
       position: relative;
+      isolation: isolate;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -221,6 +222,7 @@
     .login-auth-panel::before {
       content: "";
       position: absolute;
+      z-index: 0;
       inset: 12% 5%;
       border: 1px solid rgba(136, 169, 210, .16);
       border-radius: 20px;
@@ -228,9 +230,41 @@
       box-shadow: 0 24px 70px rgba(0,0,0,.18);
       backdrop-filter: blur(8px);
     }
+    .login-border-light {
+      position: absolute;
+      z-index: 1;
+      inset: 12% 5%;
+      width: 90%;
+      height: 76%;
+      overflow: visible;
+      pointer-events: none;
+    }
+    .login-border-beam-glow,
+    .login-border-beam-core {
+      fill: none;
+      stroke-dasharray: 13 87;
+      stroke-dashoffset: 0;
+      animation: loginBorderTravel 7s linear infinite;
+    }
+    .login-border-beam-glow {
+      stroke: #19aef5;
+      stroke-width: 3.4;
+      opacity: .58;
+      filter: blur(2px);
+    }
+    .login-border-beam-core {
+      stroke: #c9f3ff;
+      stroke-width: 1.05;
+      opacity: .95;
+      filter: drop-shadow(0 0 3px rgba(35,183,255,.9));
+      animation-delay: -3.5s;
+    }
+    @keyframes loginBorderTravel {
+      to { stroke-dashoffset: -100; }
+    }
     .login-auth-inner {
       position: relative;
-      z-index: 1;
+      z-index: 2;
       width: min(100%, 440px);
       padding: clamp(18px, 2.8vw, 34px) 0;
     }
@@ -394,14 +428,14 @@
       .login-shell { grid-template-columns: minmax(0, 1.03fr) minmax(360px, .97fr); }
       .login-brand-panel { padding-left: 30px; padding-right: 26px; }
       .login-auth-panel { padding-left: 25px; padding-right: 32px; }
-      .login-company-logo { width: 160px; }
+      .login-company-logo { width: clamp(230px, 31vw, 285px); }
     }
     @media (max-width: 760px) {
       #loginScreen { display: block; overflow-y: auto; }
       .login-shell { display: flex; flex-direction: column; width: min(100%, 590px); min-height: 100vh; min-height: 100svh; }
       .login-brand-panel { gap: 22px; padding: 32px 20px 18px; }
       .login-brand-top { gap: 10px; }
-      .login-company-logo { width: 158px; padding: 5px; }
+      .login-company-logo { width: min(66vw, 245px); padding: 7px 9px; }
       .login-brand-eyebrow { font-size: .54rem; letter-spacing: 1.3px; }
       .login-brand-name { font-size: 1.3rem; }
       .login-brand-subtitle { font-size: .7rem; letter-spacing: 1.7px; }
@@ -411,6 +445,7 @@
       .login-feature-list { justify-content: center; gap: 7px 13px; margin-top: 12px; font-size: .66rem; }
       .login-auth-panel { padding: 12px 20px 26px; }
       .login-auth-panel::before { inset: 0 12px 12px; border-radius: 15px; }
+      .login-border-light { inset: 0 12px 12px; width: calc(100% - 24px); height: calc(100% - 12px); }
       .login-auth-inner { max-width: 470px; padding: 24px 13px 20px; }
       .login-auth-kicker { margin-bottom: 12px; }
       .login-auth-inner h2 { font-size: 1.48rem; }
@@ -420,12 +455,17 @@
     }
     @media (max-width: 390px) {
       .login-brand-panel { padding-left: 15px; padding-right: 15px; gap: 18px; }
-      .login-company-logo { width: 136px; }
+      .login-company-logo { width: min(72vw, 220px); }
       .login-brand-name { font-size: 1.12rem; }
       .login-brand-subtitle { font-size: .63rem; }
       .login-auth-panel { padding-left: 15px; padding-right: 15px; }
       .login-password-row { gap: 6px; }
       #loginScreen .login-pass-toggle { min-width: 57px; padding: 0 7px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .login-border-beam-glow,
+      .login-border-beam-core { animation: none; stroke-dasharray: 16 84; }
     }
 
     /* ================= APP SHELL & SIDEBAR ================= */
@@ -1087,6 +1127,10 @@
       </section>
 
       <section class="login-auth-panel" aria-label="Login aplikasi QA/QC">
+        <svg class="login-border-light" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+          <rect class="login-border-beam-glow" x="1" y="1" width="98" height="98" rx="3.4" pathLength="100"></rect>
+          <rect class="login-border-beam-core" x="1" y="1" width="98" height="98" rx="3.4" pathLength="100"></rect>
+        </svg>
         <div class="login-auth-inner">
           <div class="login-auth-kicker">Secure Project Access</div>
           <h2>Selamat Datang Kembali</h2>
