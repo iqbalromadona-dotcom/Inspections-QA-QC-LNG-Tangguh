@@ -95,22 +95,29 @@
     .login-brand-panel {
       display: flex;
       flex-direction: column;
-      justify-content: space-between;
+      align-items: center;
+      justify-content: center;
+      gap: clamp(28px, 5.5vh, 52px);
       min-width: 0;
-      padding: clamp(30px, 5.2vw, 72px) clamp(26px, 5vw, 72px) clamp(26px, 4vw, 54px);
+      padding: clamp(30px, 5.2vw, 72px) clamp(26px, 5vw, 72px);
+      text-align: center;
     }
     .login-brand-top {
       display: flex;
+      flex-direction: column;
       align-items: center;
-      gap: clamp(14px, 2vw, 24px);
+      justify-content: center;
+      gap: 13px;
+      width: 100%;
       min-width: 0;
+      text-align: center;
     }
     .login-company-logo {
       display: flex;
       flex: 0 0 auto;
       align-items: center;
       justify-content: center;
-      width: clamp(148px, 17vw, 218px);
+      width: clamp(180px, 20vw, 242px);
       padding: 7px 9px;
       overflow: hidden;
       background: #fff;
@@ -124,7 +131,7 @@
       height: auto;
       object-fit: contain;
     }
-    .login-brand-identity { min-width: 0; }
+    .login-brand-identity { width: 100%; min-width: 0; text-align: center; }
     .login-brand-eyebrow {
       margin-bottom: 5px;
       color: #69b7e9;
@@ -149,33 +156,7 @@
       letter-spacing: 2.2px;
       text-transform: uppercase;
     }
-    .login-visual-area {
-      position: relative;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      min-height: 300px;
-      margin: 8px -12px 6px;
-    }
-    .login-visual-area::before {
-      content: "";
-      position: absolute;
-      width: min(68%, 430px);
-      aspect-ratio: 1;
-      border-radius: 50%;
-      background: radial-gradient(circle, rgba(21, 104, 174, .23) 0%, rgba(21,104,174,.07) 48%, transparent 72%);
-      filter: blur(3px);
-    }
-    .login-utility-illustration {
-      position: relative;
-      display: block;
-      width: min(100%, 650px);
-      max-height: 390px;
-      height: auto;
-      overflow: visible;
-      filter: drop-shadow(0 22px 28px rgba(0,0,0,.25));
-    }
-    .login-brand-copy { max-width: 620px; padding-top: 4px; }
+    .login-brand-copy { width: 100%; max-width: 620px; padding-top: 0; text-align: center; }
     .login-brand-tagline-label {
       display: inline-flex;
       align-items: center;
@@ -205,7 +186,7 @@
     }
     .login-brand-copy p {
       max-width: 590px;
-      margin-top: 12px;
+      margin: 12px auto 0;
       color: #aebdd0;
       font-size: clamp(.82rem, 1vw, .94rem);
       line-height: 1.65;
@@ -213,6 +194,7 @@
     .login-feature-list {
       display: flex;
       flex-wrap: wrap;
+      justify-content: center;
       gap: 8px 18px;
       margin-top: 18px;
       color: #d3dfed;
@@ -413,24 +395,20 @@
       .login-brand-panel { padding-left: 30px; padding-right: 26px; }
       .login-auth-panel { padding-left: 25px; padding-right: 32px; }
       .login-company-logo { width: 160px; }
-      .login-visual-area { min-height: 260px; }
     }
     @media (max-width: 760px) {
       #loginScreen { display: block; overflow-y: auto; }
       .login-shell { display: flex; flex-direction: column; width: min(100%, 590px); min-height: 100vh; min-height: 100svh; }
-      .login-brand-panel { padding: 22px 20px 18px; }
-      .login-brand-top { gap: 13px; }
-      .login-company-logo { width: 132px; padding: 5px; }
+      .login-brand-panel { gap: 22px; padding: 32px 20px 18px; }
+      .login-brand-top { gap: 10px; }
+      .login-company-logo { width: 158px; padding: 5px; }
       .login-brand-eyebrow { font-size: .54rem; letter-spacing: 1.3px; }
-      .login-brand-name { font-size: 1.22rem; }
+      .login-brand-name { font-size: 1.3rem; }
       .login-brand-subtitle { font-size: .7rem; letter-spacing: 1.7px; }
-      .login-visual-area { min-height: 190px; max-height: 235px; margin: 4px 0 0; }
-      .login-utility-illustration { max-height: 235px; max-width: 450px; }
       .login-brand-copy { padding: 0 2px 8px; }
-      .login-brand-tagline-label { margin-bottom: 7px; font-size: .58rem; }
-      .login-brand-copy h2 { font-size: 1.48rem; }
-      .login-brand-copy p { margin-top: 8px; font-size: .78rem; }
-      .login-feature-list { gap: 7px 13px; margin-top: 12px; font-size: .66rem; }
+      .login-brand-tagline-label { justify-content: center; margin-bottom: 7px; font-size: .58rem; }
+      .login-brand-copy p { margin: 8px auto 0; font-size: .78rem; }
+      .login-feature-list { justify-content: center; gap: 7px 13px; margin-top: 12px; font-size: .66rem; }
       .login-auth-panel { padding: 12px 20px 26px; }
       .login-auth-panel::before { inset: 0 12px 12px; border-radius: 15px; }
       .login-auth-inner { max-width: 470px; padding: 24px 13px 20px; }
@@ -441,9 +419,9 @@
       .login-auth-footnote { margin-top: 15px; }
     }
     @media (max-width: 390px) {
-      .login-brand-panel { padding-left: 15px; padding-right: 15px; }
-      .login-company-logo { width: 112px; }
-      .login-brand-name { font-size: 1.08rem; }
+      .login-brand-panel { padding-left: 15px; padding-right: 15px; gap: 18px; }
+      .login-company-logo { width: 136px; }
+      .login-brand-name { font-size: 1.12rem; }
       .login-brand-subtitle { font-size: .63rem; }
       .login-auth-panel { padding-left: 15px; padding-right: 15px; }
       .login-password-row { gap: 6px; }
@@ -1097,109 +1075,8 @@
           </div>
         </div>
 
-        <div class="login-visual-area" aria-hidden="true">
-          <svg class="login-utility-illustration" viewBox="0 0 720 430" role="img" xmlns="http://www.w3.org/2000/svg">
-            <defs>
-              <linearGradient id="loginModuleFront" x1="0" y1="0" x2="1" y2="1">
-                <stop offset="0" stop-color="#e7f2fb"/><stop offset="1" stop-color="#a8bfd5"/>
-              </linearGradient>
-              <linearGradient id="loginModuleSide" x1="0" y1="0" x2="1" y2="1">
-                <stop offset="0" stop-color="#8faac5"/><stop offset="1" stop-color="#526e8e"/>
-              </linearGradient>
-              <linearGradient id="loginModuleRoof" x1="0" y1="0" x2="1" y2="1">
-                <stop offset="0" stop-color="#f7fbff"/><stop offset="1" stop-color="#b9cde0"/>
-              </linearGradient>
-              <linearGradient id="loginAccent" x1="0" y1="0" x2="1" y2="1">
-                <stop offset="0" stop-color="#23a5e4"/><stop offset="1" stop-color="#1265a7"/>
-              </linearGradient>
-              <linearGradient id="loginSteel" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0" stop-color="#d7e4f0"/><stop offset="1" stop-color="#839bb4"/>
-              </linearGradient>
-            </defs>
-            <circle cx="356" cy="207" r="164" fill="#0d4a7b" opacity=".12"/>
-            <circle cx="356" cy="207" r="125" fill="none" stroke="#4f91c2" stroke-width="1.2" opacity=".2" stroke-dasharray="5 9"/>
-            <path d="M40 334 L359 158 L680 334 L360 415 Z" fill="#102b48" opacity=".66" stroke="#386487" stroke-width="1.2"/>
-            <path d="M73 335 L359 177 L644 335" fill="none" stroke="#4c80aa" stroke-width="1.2" opacity=".35"/>
-            <path d="M134 369 L418 211 M220 393 L505 235 M300 413 L585 255" stroke="#3a6285" stroke-width="1" opacity=".32"/>
-
-            <!-- utility pipe rack di sisi kiri -->
-            <g stroke-linecap="round" stroke-linejoin="round">
-              <path d="M87 244 L87 150 L177 100 L177 194" fill="none" stroke="#7798b7" stroke-width="8"/>
-              <path d="M87 162 L177 112 M87 190 L177 140" fill="none" stroke="#b9cfe2" stroke-width="3"/>
-              <path d="M105 236 L105 169 M158 207 L158 139" stroke="#6385a6" stroke-width="4"/>
-              <path d="M66 225 L111 200 L157 226" fill="none" stroke="#27a0d8" stroke-width="8"/>
-              <path d="M66 225 L66 267 M157 226 L157 268" stroke="#a9bed2" stroke-width="6"/>
-              <path d="M66 267 L157 268" stroke="#e4edf5" stroke-width="5"/>
-            </g>
-
-            <!-- tangki utilitas -->
-            <g>
-              <ellipse cx="568" cy="208" rx="43" ry="15" fill="#8ca7c1"/>
-              <path d="M525 208 V291 C525 301 544 310 568 310 C592 310 611 301 611 291 V208" fill="#9db6cd" stroke="#d4e2ef" stroke-width="2"/>
-              <ellipse cx="568" cy="208" rx="43" ry="15" fill="#e1ebf4" stroke="#c4d6e6" stroke-width="2"/>
-              <ellipse cx="568" cy="291" rx="43" ry="15" fill="#6e8aa7" opacity=".75"/>
-              <path d="M545 210 V290 M590 210 V290" stroke="#6e88a3" stroke-width="2" opacity=".65"/>
-              <path d="M568 193 V180 H600 V190" fill="none" stroke="#d5e5f2" stroke-width="5" stroke-linecap="round"/>
-              <path d="M539 229 H597" stroke="#d64d46" stroke-width="4" opacity=".9"/>
-              <path d="M568 310 V330 M548 307 V326 M588 307 V326" stroke="#9ab1c8" stroke-width="4"/>
-            </g>
-
-            <!-- bangunan modular UCC -->
-            <g stroke-linejoin="round">
-              <polygon points="180,201 361,101 548,202 366,305" fill="url(#loginModuleRoof)" stroke="#f6fbff" stroke-width="2"/>
-              <polygon points="180,201 366,305 366,383 180,279" fill="url(#loginModuleFront)" stroke="#dae7f2" stroke-width="2"/>
-              <polygon points="366,305 548,202 548,280 366,383" fill="url(#loginModuleSide)" stroke="#9db4ca" stroke-width="2"/>
-              <path d="M201 213 L366 304 L366 326 L201 234 Z" fill="#d64d46" opacity=".93"/>
-              <path d="M389 304 L527 226 V244 L389 322 Z" fill="#1b78b5" opacity=".9"/>
-              <path d="M205 248 L205 279 L345 357 L345 326 Z" fill="#8ea9c3" opacity=".28"/>
-              <polygon points="220,235 263,259 263,319 220,295" fill="#163b5c" stroke="#eff7ff" stroke-width="4"/>
-              <polygon points="277,267 320,291 320,351 277,327" fill="#1b4c72" stroke="#eff7ff" stroke-width="4"/>
-              <polygon points="394,309 433,287 433,344 394,366" fill="#173e63" stroke="#cbdce9" stroke-width="4"/>
-              <polygon points="452,276 492,254 492,309 452,331" fill="#163b5c" stroke="#cbdce9" stroke-width="4"/>
-              <path d="M366 305 V383 M180 201 L180 279 M548 202 V280" stroke="#f8fbff" stroke-width="2" opacity=".75"/>
-              <path d="M190 286 L356 378 M382 375 L540 286" stroke="#496b8b" stroke-width="3" opacity=".8"/>
-              <polygon points="319,123 360,100 401,122 360,145" fill="#e9f4fc" stroke="#c1d5e6" stroke-width="2"/>
-              <polygon points="337,113 360,100 383,113 360,126" fill="#d64d46"/>
-              <!-- HVAC package di atap -->
-              <polygon points="414,145 463,118 505,141 455,169" fill="#6f8ba7" stroke="#dce9f4" stroke-width="2"/>
-              <polygon points="414,145 455,169 455,187 414,163" fill="#456580" stroke="#b8ccdd" stroke-width="1.5"/>
-              <polygon points="455,169 505,141 505,159 455,187" fill="#315571" stroke="#b8ccdd" stroke-width="1.5"/>
-              <path d="M430 148 L430 160 M444 140 L444 168 M458 132 L458 160 M472 137 L472 155" stroke="#d7e6f2" stroke-width="2" opacity=".8"/>
-            </g>
-
-            <!-- pompa dan peralatan mekanikal -->
-            <g>
-              <polygon points="91,300 133,276 177,300 135,325" fill="#567b9e" stroke="#a9c0d4" stroke-width="2"/>
-              <polygon points="91,300 135,325 135,352 91,327" fill="#355878" stroke="#9db6cb" stroke-width="2"/>
-              <polygon points="135,325 177,300 177,326 135,352" fill="#244967" stroke="#9db6cb" stroke-width="2"/>
-              <circle cx="119" cy="313" r="10" fill="#dce9f4" stroke="#6785a2" stroke-width="3"/>
-              <circle cx="119" cy="313" r="4" fill="#1c83bd"/>
-              <path d="M145 296 L145 273 L167 260" stroke="#d5e4f0" stroke-width="5" fill="none" stroke-linecap="round"/>
-              <path d="M167 260 L190 273" stroke="#d64d46" stroke-width="5" fill="none" stroke-linecap="round"/>
-            </g>
-
-            <!-- pipa penghubung dan aksen -->
-            <g fill="none" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M483 188 L483 173 L525 149 L550 163 L550 190" stroke="#22a1d8" stroke-width="7"/>
-              <path d="M497 196 L497 179 L526 163" stroke="#dceaf5" stroke-width="3"/>
-              <path d="M548 246 L634 197 L657 210" stroke="#d64d46" stroke-width="6"/>
-              <path d="M612 289 L644 271 L644 239" stroke="#5da3d0" stroke-width="5"/>
-              <path d="M220 176 L220 148 L248 132" stroke="#e2edf7" stroke-width="5"/>
-              <path d="M236 184 L236 157 L269 139" stroke="#31a4dc" stroke-width="5"/>
-            </g>
-            <g>
-              <circle cx="105" cy="105" r="7" fill="#d64d46"/>
-              <circle cx="628" cy="126" r="6" fill="#2ca7dc"/>
-              <circle cx="653" cy="345" r="5" fill="#d9e8f5" opacity=".75"/>
-              <path d="M82 116 L99 106 L116 116" fill="none" stroke="#d64d46" stroke-width="4" stroke-linecap="round"/>
-              <path d="M620 98 L637 88 L654 98" fill="none" stroke="#2ca7dc" stroke-width="4" stroke-linecap="round"/>
-            </g>
-          </svg>
-        </div>
-
         <div class="login-brand-copy">
           <div class="login-brand-tagline-label">Integrated Utility Project Workspace</div>
-          <h2>Kontrol Kualitas. Pantau Material. Pastikan Progres.</h2>
           <p>Platform terpadu untuk mendukung inspeksi QA/QC, tracking material, dan pengendalian aktivitas instalasi LNG Tangguh UCC Utility dalam satu sistem kerja.</p>
           <div class="login-feature-list">
             <span>QA/QC Inspection</span>
