@@ -997,6 +997,24 @@
       .tag-registry-pagination { align-items:flex-start; flex-direction:column; }
     }
 
+    .mir-table { min-width:1280px; width:100%; }
+    .mir-table th, .mir-table td { vertical-align:middle; white-space:normal; }
+    .mir-table .mir-desc { min-width:210px; max-width:330px; overflow-wrap:anywhere; }
+    .mir-table .mir-ref { min-width:145px; overflow-wrap:anywhere; }
+    .mir-table .mir-check-control { min-width:112px; padding:5px 7px; font-size:0.75rem; }
+    .mir-table .mir-result-radio { width:16px; height:16px; accent-color:var(--blue); cursor:pointer; }
+    .mir-summary-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; margin-bottom:14px; }
+    .mir-summary { background:var(--slate-50); border:1px solid var(--border); border-radius:9px; padding:11px 13px; }
+    .mir-summary-label { color:var(--slate-500); font-size:0.7rem; font-weight:700; text-transform:uppercase; }
+    .mir-summary-value { font-size:1.25rem; color:var(--navy); font-weight:800; margin-top:3px; }
+    .mir-toolbar { display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin:10px 0 12px; }
+    .mir-toolbar input { flex:1 1 300px; min-width:200px; }
+    .mir-pagination { display:flex; justify-content:space-between; align-items:center; gap:10px; padding-top:12px; color:var(--slate-500); font-size:0.76rem; }
+    @media (max-width:720px) {
+      .mir-summary-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+      .mir-pagination { align-items:flex-start; flex-direction:column; }
+    }
+
     .welder-names-editor { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:10px; }
     .welder-name-row { display:flex; align-items:flex-end; gap:6px; min-width:0; }
     .welder-name-row .form-group { flex:1; min-width:0; margin-bottom:0; }
@@ -1504,6 +1522,106 @@
                 <div class="tag-registry-page-actions">
                   <button type="button" class="btn btn-light btn-sm" id="btnTagRegistryPrev" onclick="changeTagRegistryPage(-1)" disabled>Prev</button>
                   <button type="button" class="btn btn-light btn-sm" id="btnTagRegistryNext" onclick="changeTagRegistryPage(1)" disabled>Next</button>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- ==================== MENU MATERIAL INSPECTION RECEIVING ==================== -->
+          <section id="secMaterialReceiving" style="display:none;">
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <div class="card-title">Material Inspection Receiving</div>
+                  <div class="card-sub">Pencatatan material yang diterima berdasarkan Purchase Order. Satu baris mewakili satu jenis material. Drawing / Specification No. &amp; Rev. tidak digunakan.</div>
+                </div>
+                <span class="pill pill-blue" id="mirTotalBadge">0 Baris Material</span>
+              </div>
+              <div class="mir-summary-grid">
+                <div class="mir-summary"><div class="mir-summary-label">Total Baris Material</div><div class="mir-summary-value" id="mirSummaryTotal">0</div></div>
+                <div class="mir-summary"><div class="mir-summary-label">Menunggu Pemeriksaan</div><div class="mir-summary-value" id="mirSummaryPending">0</div></div>
+                <div class="mir-summary"><div class="mir-summary-label">Accepted (ACC)</div><div class="mir-summary-value" id="mirSummaryAcc">0</div></div>
+                <div class="mir-summary"><div class="mir-summary-label">Rejected (REJ)</div><div class="mir-summary-value" id="mirSummaryRej">0</div></div>
+              </div>
+              <div id="mirEntryCard" style="display:none;">
+                <div class="card-title" id="mirFormTitle" style="margin:2px 0 10px;">Input Material dari PO</div>
+                <form id="materialReceivingForm" onsubmit="saveMaterialReceiving(event)">
+                  <div class="grid-3">
+                    <div class="form-group" style="grid-column:span 2;">
+                      <label class="form-label" for="mirDescription">Description of Material</label>
+                      <input type="text" id="mirDescription" class="form-control" placeholder="Contoh: HOLLOW 50 X 50 X 1,6 MM" maxlength="240" required />
+                    </div>
+                    <div class="form-group">
+                      <label class="form-label" for="mirQuantity">Quantity</label>
+                      <div style="display:flex;gap:7px;">
+                        <input type="number" id="mirQuantity" class="form-control" min="0.01" step="any" placeholder="53" required />
+                        <input type="text" id="mirUnit" class="form-control" style="max-width:120px;" placeholder="BATANG" maxlength="24" required />
+                      </div>
+                    </div>
+                    <div class="form-group">
+                      <label class="form-label" for="mirPoNumber">PO Number</label>
+                      <input type="text" id="mirPoNumber" class="form-control" placeholder="PO-Tangguh/TSE/XII/2026/01" maxlength="120" required />
+                    </div>
+                    <div class="form-group">
+                      <label class="form-label" for="mirHeatBatchNo">Heat No. / Batch No.</label>
+                      <input type="text" id="mirHeatBatchNo" class="form-control" placeholder="Nomor heat / batch atau -" maxlength="120" />
+                    </div>
+                    <div class="form-group">
+                      <label class="form-label" for="mirMillCertificate">Mill Certificate</label>
+                      <input type="text" id="mirMillCertificate" class="form-control" placeholder="Nomor mill certificate atau -" maxlength="160" />
+                    </div>
+                  </div>
+                  <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+                    <button type="submit" class="btn btn-primary" id="btnSaveMir">Simpan Material</button>
+                    <button type="button" class="btn btn-light" onclick="resetMaterialReceivingForm()">Bersihkan Form</button>
+                    <button type="button" class="btn btn-light" id="btnCancelMirEdit" style="display:none;" onclick="resetMaterialReceivingForm()">Batal Edit</button>
+                    <span id="mirFormFeedback" style="font-size:0.76rem;color:var(--slate-500);"></span>
+                  </div>
+                </form>
+                <div class="tag-registry-preview" style="margin-top:12px;">
+                  Purchasing mengisi data material dan referensi PO. Kolom Visual Check serta Result ACC/REJ diisi setelah pemeriksaan fisik material dilakukan oleh QA/QC.
+                </div>
+              </div>
+              <div id="mirInspectorNote" class="tag-registry-preview" style="display:none;margin-top:0;">
+                Gunakan kolom Visual Check dan Result untuk mencatat hasil pemeriksaan material. ACC mensyaratkan Visual Check √, sedangkan REJ mensyaratkan Visual Check X.
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <div class="card-title">Daftar Material Inspection Receiving</div>
+                  <div class="card-sub">Daftar material berdasarkan PO yang sudah dimasukkan ke sistem.</div>
+                </div>
+                <button type="button" class="btn btn-light btn-sm" onclick="syncFromCloud(true).then(ok=>{if(ok)renderMaterialReceiving();})">Refresh Daftar</button>
+              </div>
+              <div class="mir-toolbar">
+                <input type="search" id="mirSearch" class="form-control" placeholder="Cari deskripsi material, PO Number, Heat/Batch, atau Mill Certificate..." oninput="mirPage=1;renderMaterialReceiving();" autocomplete="off" />
+              </div>
+              <div class="table-wrap">
+                <table class="mir-table">
+                  <thead>
+                    <tr>
+                      <th rowspan="2">No</th>
+                      <th rowspan="2">Description of Material</th>
+                      <th rowspan="2">Quantity</th>
+                      <th rowspan="2">PO Number</th>
+                      <th rowspan="2">Heat No. / Batch No.</th>
+                      <th rowspan="2">Mill Certificate</th>
+                      <th rowspan="2">Visual Check</th>
+                      <th colspan="2" class="text-center">Result</th>
+                      <th rowspan="2" class="text-center">Aksi</th>
+                    </tr>
+                    <tr><th class="text-center">ACC</th><th class="text-center">REJ</th></tr>
+                  </thead>
+                  <tbody id="mirTableBody"></tbody>
+                </table>
+              </div>
+              <div class="mir-pagination">
+                <span id="mirPageInfo">Halaman 1 dari 1</span>
+                <div style="display:flex;gap:7px;">
+                  <button type="button" class="btn btn-light btn-sm" id="btnMirPrev" onclick="changeMirPage(-1)" disabled>Prev</button>
+                  <button type="button" class="btn btn-light btn-sm" id="btnMirNext" onclick="changeMirPage(1)" disabled>Next</button>
                 </div>
               </div>
             </div>
@@ -2235,6 +2353,9 @@
     let inspectionOverrides = JSON.parse(localStorage.getItem("tangguh_v2_inspection_overrides")) || {};
     // Tag registry adalah data cloud baru; tidak disimpan atau dimigrasikan ke localStorage.
     let tagRegistry = [];
+    let materialReceivingRecords = [];
+    let editingMaterialReceivingId = null;
+    let mirPage = 1;
     let editingTagRegistrationCode = null;
     let selectedTagRegistryGroup = "";
     let tagRegistryPage = 1;
@@ -2349,6 +2470,16 @@
     }
     function isGuestRole() {
       return currentUser && currentUser.role === "Guest";
+    }
+    function isPurchasingRole() {
+      const role = String(currentUser && currentUser.role || "").toLowerCase().replace(/[\s_-]/g, "");
+      return ["purchasing", "procurement", "purchase"].includes(role);
+    }
+    function canManageMaterialReceiving() {
+      return isManagerRole() || isPurchasingRole();
+    }
+    function canInspectMaterialReceiving() {
+      return isManagerRole() || (isTechnicianRole() && currentUser.bisaInput === true);
     }
 
     // Helper: Kode Singkatan Area Bangunan (OFC, WKS, dll)
@@ -2703,6 +2834,7 @@
         "PM": "Project Manager (Full Control)",
         "Site_Engineer": "Site Engineer (Full Control)",
         "Teknisi": "Teknisi Lapangan (Fokus QC)",
+        "Purchasing": "Purchasing (Input PO & Material)",
         "Guest": "Guest (Lihat Data & Cari)"
       };
       document.getElementById("sbUserRole").textContent = roleLabels[currentUser.role] || currentUser.role;
@@ -2711,6 +2843,8 @@
       document.getElementById("btnTopDb").style.display = isManagerRole() ? "inline-flex" : "none";
       // Tombol + Tambah Area Bangunan hanya tampil untuk Manager (PM / Site Engineer)
       document.getElementById("btnAddBuilding").style.display = isManagerRole() ? "inline-block" : "none";
+      const buildingBox = document.querySelector(".bldg-box");
+      if (buildingBox) buildingBox.style.display = isPurchasingRole() ? "none" : "";
 
       if (isTechnicianRole() && activeBuilding === "Gabungan") {
         activeBuilding = buildingList[0] ? buildingList[0].name : "Office";
@@ -2721,6 +2855,8 @@
 
       if (isTechnicianRole()) {
         switchMenu("inspection");
+      } else if (isPurchasingRole()) {
+        switchMenu("materialReceiving");
       } else {
         switchMenu("dashboard");
       }
@@ -2742,6 +2878,14 @@
 
     // ==================== BUILDING SWITCHER & TAMBAH BANGUNAN ====================
     function renderBuildingSwitcher() {
+      if (isPurchasingRole()) {
+        const box = document.querySelector(".bldg-box");
+        if (box) box.style.display = "none";
+        document.getElementById("bldgSwitcher").innerHTML = "";
+        return;
+      }
+      const box = document.querySelector(".bldg-box");
+      if (box) box.style.display = "";
       const options = buildingList.map(b => ({
         id: b.name,
         label: `Bangunan ${b.name}`,
@@ -2964,7 +3108,13 @@ Area akan dihapus dari daftar pilihan. Data BOQ (${linkedBoq} item) dan log insp
             badge: inTransitCnt > 0 ? `${inTransitCnt}` : "",
             badgeCls: "amber"
           },
-          { id: "pdf", label: "8. Cetak PDF Berbasis BOQ", badge: "" }
+          { id: "pdf", label: "8. Cetak PDF Berbasis BOQ", badge: "" },
+          { id: "materialReceiving", label: "9. Material Inspection Receiving", badge: "" }
+        ];
+      } else if (isPurchasingRole()) {
+        document.getElementById("navSectionLabel").textContent = "Menu Purchasing";
+        items = [
+          { id: "materialReceiving", label: "1. Material Inspection Receiving", badge: "" }
         ];
       } else if (isGuestRole()) {
         document.getElementById("navSectionLabel").textContent = "Menu Guest (Lihat Data)";
@@ -2987,7 +3137,10 @@ Area akan dihapus dari daftar pilihan. Data BOQ (${linkedBoq} item) dan log insp
             label: "2. QC Incoming Papua",
             badge: inTransitCnt > 0 ? `${inTransitCnt}` : "",
             badgeCls: "amber"
-          }
+          },
+          ...(currentUser && currentUser.bisaInput === true
+            ? [{ id: "materialReceiving", label: "3. Material Inspection Receiving", badge: "" }]
+            : [])
         ];
       }
 
@@ -3000,10 +3153,16 @@ Area akan dihapus dari daftar pilihan. Data BOQ (${linkedBoq} item) dan log insp
     }
 
     function switchMenu(menuId) {
+      if (isPurchasingRole() && menuId !== "materialReceiving") {
+        menuId = "materialReceiving";
+      }
+      if (isTechnicianRole() && menuId === "materialReceiving" && currentUser.bisaInput !== true) {
+        menuId = "inspection";
+      }
       if (isTechnicianRole() && (menuId === "dashboard" || menuId === "doc" || menuId === "tagRegistry" || menuId === "approval" || menuId === "shipping" || menuId === "pdf" || menuId === "guestData")) {
         menuId = "inspection";
       }
-      if (isGuestRole() && (menuId === "doc" || menuId === "tagRegistry" || menuId === "inspection" || menuId === "approval" || menuId === "shipping" || menuId === "papua")) {
+      if (isGuestRole() && (menuId === "doc" || menuId === "tagRegistry" || menuId === "materialReceiving" || menuId === "inspection" || menuId === "approval" || menuId === "shipping" || menuId === "papua")) {
         menuId = "dashboard";
       }
 
@@ -3016,6 +3175,7 @@ Area akan dihapus dari daftar pilihan. Data BOQ (${linkedBoq} item) dan log insp
         guestData: "secGuestData",
         doc: "secDocControl",
         tagRegistry: "secTagRegistry",
+        materialReceiving: "secMaterialReceiving",
         inspection: "secInspection",
         approval: "secApproval",
         shipping: "secShipping",
@@ -3031,6 +3191,7 @@ Area akan dihapus dari daftar pilihan. Data BOQ (${linkedBoq} item) dan log insp
         guestData: "Data Log Inspeksi & Tracking Material (Mode Guest)",
         doc: "Kelola BOQ & Document Control",
         tagRegistry: "Registrasi Kode Tag Fisik",
+        materialReceiving: "Material Inspection Receiving",
         inspection: currentUser.role === "PM"
           ? "Input Inspeksi QA/QC (Tidak Tersedia untuk PM)"
           : (isManagerRole() ? "Input Inspeksi QA/QC Jakarta" : "Input Inspeksi QA/QC — Workshop Jakarta"),
@@ -3059,7 +3220,9 @@ Area akan dihapus dari daftar pilihan. Data BOQ (${linkedBoq} item) dan log insp
     }
 
     function refreshActiveView() {
-      const areaLabel = activeBuilding === "Gabungan" ? "Gabungan (Semua Area)" : `Bangunan ${activeBuilding}`;
+      const areaLabel = isPurchasingRole()
+        ? "Seluruh PO / Material"
+        : (activeBuilding === "Gabungan" ? "Gabungan (Semua Area)" : `Bangunan ${activeBuilding}`);
       document.getElementById("topPageSub").textContent = `Area aktif: ${areaLabel} • Login sebagai: ${currentUser.nama}`;
       renderSidebarNav();
 
@@ -3067,11 +3230,187 @@ Area akan dihapus dari daftar pilihan. Data BOQ (${linkedBoq} item) dan log insp
       if (activeMenu === "guestData") renderGuestDataTable();
       if (activeMenu === "doc") renderDocControl();
       if (activeMenu === "tagRegistry") renderTagRegistry();
+      if (activeMenu === "materialReceiving") renderMaterialReceiving();
       if (activeMenu === "inspection") setupInspectionView();
       if (activeMenu === "approval") renderInspectionTables();
       if (activeMenu === "shipping") renderShippingTracking();
       if (activeMenu === "papua") renderPapuaIncomingTracking();
       if (activeMenu === "pdf") renderBoqPdfPreview();
+    }
+
+    // ==================== MATERIAL INSPECTION RECEIVING ====================
+    function resetMaterialReceivingForm() {
+      editingMaterialReceivingId = null;
+      const form = document.getElementById("materialReceivingForm");
+      if (form) form.reset();
+      document.getElementById("mirFormTitle").textContent = "Input Material dari PO";
+      document.getElementById("btnSaveMir").textContent = "Simpan Material";
+      document.getElementById("btnCancelMirEdit").style.display = "none";
+      document.getElementById("mirFormFeedback").textContent = "";
+    }
+
+    function openEditMaterialReceiving(idMir) {
+      if (!canManageMaterialReceiving()) return;
+      const record = materialReceivingRecords.find(item => item.idMir === idMir);
+      if (!record) return;
+      if (!isManagerRole() && (record.visualCheck !== "Pending" || record.result !== "Pending")) {
+        alert("Material sudah diperiksa QA/QC dan tidak dapat diedit oleh Purchasing.");
+        return;
+      }
+      editingMaterialReceivingId = idMir;
+      document.getElementById("mirDescription").value = record.description || "";
+      document.getElementById("mirQuantity").value = record.quantity || "";
+      document.getElementById("mirUnit").value = record.unit || "";
+      document.getElementById("mirPoNumber").value = record.poNumber || "";
+      document.getElementById("mirHeatBatchNo").value = record.heatBatchNo === "-" ? "" : (record.heatBatchNo || "");
+      document.getElementById("mirMillCertificate").value = record.millCertificate === "-" ? "" : (record.millCertificate || "");
+      document.getElementById("mirFormTitle").textContent = "Edit Data Material — " + record.poNumber;
+      document.getElementById("btnSaveMir").textContent = "Simpan Perubahan";
+      document.getElementById("btnCancelMirEdit").style.display = "inline-flex";
+      document.getElementById("mirFormFeedback").textContent = "Sedang mengedit " + record.idMir;
+      document.getElementById("mirEntryCard").scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+
+    async function sendMaterialReceivingAction(action, payload) {
+      if (!apiUrl || !apiUrl.startsWith("http") || !currentSessionToken) {
+        throw new Error("Koneksi Google Sheets atau sesi login belum tersedia.");
+      }
+      const response = await fetch(apiUrl, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify(Object.assign({ action, sessionToken: currentSessionToken }, payload || {}))
+      });
+      const data = await response.json();
+      if (!response.ok || data.status !== "success") throw new Error(data.message || "Penyimpanan Material Receiving gagal.");
+      return data;
+    }
+
+    async function saveMaterialReceiving(event) {
+      event.preventDefault();
+      if (!canManageMaterialReceiving()) return;
+      const btn = document.getElementById("btnSaveMir");
+      const action = editingMaterialReceivingId ? "updateMaterialReceiving" : "addMaterialReceiving";
+      const payload = {
+        idMir: editingMaterialReceivingId || "",
+        description: document.getElementById("mirDescription").value.trim(),
+        quantity: document.getElementById("mirQuantity").value,
+        unit: document.getElementById("mirUnit").value.trim(),
+        poNumber: document.getElementById("mirPoNumber").value.trim(),
+        heatBatchNo: document.getElementById("mirHeatBatchNo").value.trim(),
+        millCertificate: document.getElementById("mirMillCertificate").value.trim()
+      };
+      btn.disabled = true;
+      const oldText = btn.textContent;
+      btn.textContent = "Menyimpan...";
+      try {
+        const result = await sendMaterialReceivingAction(action, payload);
+        resetMaterialReceivingForm();
+        mirPage = 1;
+        await syncFromCloud(true);
+        document.getElementById("mirFormFeedback").textContent = result.message || "Data berhasil disimpan.";
+      } catch (error) {
+        alert(error.message || "Gagal menyimpan data Material Receiving.");
+      } finally {
+        btn.disabled = false;
+        if (btn.textContent === "Menyimpan...") btn.textContent = oldText;
+      }
+    }
+
+    async function deleteMaterialReceiving(idMir) {
+      if (!canManageMaterialReceiving()) return;
+      const record = materialReceivingRecords.find(item => item.idMir === idMir);
+      if (!record) return;
+      if (!confirm(`Hapus material "${record.description}" dari PO ${record.poNumber}?`)) return;
+      try {
+        await sendMaterialReceivingAction("deleteMaterialReceiving", { idMir });
+        await syncFromCloud(true);
+      } catch (error) {
+        alert(error.message || "Data tidak dapat dihapus.");
+      }
+    }
+
+    async function saveMaterialReceivingCheck(idMir) {
+      if (!canInspectMaterialReceiving()) return;
+      const visualCheck = document.getElementById("mirVisual_" + idMir)?.value || "Pending";
+      const selected = document.querySelector(`input[name="mirResult_${idMir}"]:checked`);
+      const result = selected ? selected.value : "Pending";
+      try {
+        await sendMaterialReceivingAction("updateMaterialReceivingCheck", { idMir, visualCheck, result });
+        await syncFromCloud(true);
+      } catch (error) {
+        alert(error.message || "Hasil pemeriksaan tidak dapat disimpan.");
+      }
+    }
+
+    function changeMirPage(direction) {
+      mirPage += Number(direction || 0);
+      renderMaterialReceiving();
+    }
+
+    function renderMaterialReceiving() {
+      const entryCard = document.getElementById("mirEntryCard");
+      const inspectorNote = document.getElementById("mirInspectorNote");
+      if (entryCard) entryCard.style.display = canManageMaterialReceiving() ? "block" : "none";
+      if (inspectorNote) inspectorNote.style.display = (!canManageMaterialReceiving() && canInspectMaterialReceiving()) ? "block" : "none";
+
+      const all = Array.isArray(materialReceivingRecords) ? materialReceivingRecords.slice() : [];
+      const pending = all.filter(item => item.result === "Pending").length;
+      const accepted = all.filter(item => item.result === "ACC").length;
+      const rejected = all.filter(item => item.result === "REJ").length;
+      document.getElementById("mirTotalBadge").textContent = `${all.length} Baris Material`;
+      document.getElementById("mirSummaryTotal").textContent = all.length;
+      document.getElementById("mirSummaryPending").textContent = pending;
+      document.getElementById("mirSummaryAcc").textContent = accepted;
+      document.getElementById("mirSummaryRej").textContent = rejected;
+
+      const search = String(document.getElementById("mirSearch")?.value || "").trim().toLowerCase();
+      const filtered = all.filter(item => [item.description, item.poNumber, item.heatBatchNo, item.millCertificate, item.unit, item.result]
+        .some(value => String(value || "").toLowerCase().includes(search)));
+      const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+      mirPage = Math.min(pageCount, Math.max(1, mirPage));
+      const start = (mirPage - 1) * PAGE_SIZE;
+      const pageItems = filtered.slice(start, start + PAGE_SIZE);
+      const isManagerOrPurchasing = canManageMaterialReceiving();
+      const isInspector = canInspectMaterialReceiving();
+
+      const body = document.getElementById("mirTableBody");
+      body.innerHTML = pageItems.length ? pageItems.map((item, index) => {
+        const visualLabel = item.visualCheck === "✓" ? "✓" : item.visualCheck === "X" ? "X" : "Belum Dicek";
+        const visualCell = isInspector
+          ? `<select id="mirVisual_${escapeHtmlText(item.idMir)}" class="form-control mir-check-control">
+              <option value="Pending" ${item.visualCheck === "Pending" ? "selected" : ""}>Belum Dicek</option>
+              <option value="✓" ${item.visualCheck === "✓" ? "selected" : ""}>√ — OK</option>
+              <option value="X" ${item.visualCheck === "X" ? "selected" : ""}>X — NG</option>
+            </select>`
+          : `<span class="pill ${item.visualCheck === "✓" ? "pill-green" : item.visualCheck === "X" ? "pill-red" : "pill-amber"}">${visualLabel}</span>`;
+        const accCell = isInspector
+          ? `<input class="mir-result-radio" type="radio" name="mirResult_${escapeHtmlText(item.idMir)}" value="ACC" aria-label="ACC" ${item.result === "ACC" ? "checked" : ""} />`
+          : (item.result === "ACC" ? `<strong style="color:var(--green);">✓</strong>` : "-");
+        const rejCell = isInspector
+          ? `<input class="mir-result-radio" type="radio" name="mirResult_${escapeHtmlText(item.idMir)}" value="REJ" aria-label="REJ" ${item.result === "REJ" ? "checked" : ""} />`
+          : (item.result === "REJ" ? `<strong style="color:var(--red);">✓</strong>` : "-");
+        const actions = [
+          isManagerOrPurchasing ? `<button type="button" class="btn btn-light btn-sm" onclick="openEditMaterialReceiving('${escapeHtmlText(item.idMir)}')" ${(!isManagerRole() && (item.visualCheck !== "Pending" || item.result !== "Pending")) ? "disabled title=\"Sudah diperiksa QA/QC\"" : ""}>Edit</button>` : "",
+          isManagerOrPurchasing ? `<button type="button" class="btn btn-danger btn-sm" onclick="deleteMaterialReceiving('${escapeHtmlText(item.idMir)}')" ${item.visualCheck !== "Pending" || item.result !== "Pending" ? "disabled title=\"Sudah diperiksa QA/QC\"" : ""}>Hapus</button>` : "",
+          isInspector ? `<button type="button" class="btn btn-primary btn-sm" onclick="saveMaterialReceivingCheck('${escapeHtmlText(item.idMir)}')">Simpan QC</button>` : ""
+        ].filter(Boolean).join(" ");
+        return `<tr>
+          <td>${start + index + 1}</td>
+          <td class="mir-desc"><strong>${escapeHtmlText(item.description)}</strong></td>
+          <td><strong>${Number(item.quantity).toLocaleString("id-ID", { maximumFractionDigits: 2 })} ${escapeHtmlText(item.unit)}</strong></td>
+          <td class="mir-ref">${escapeHtmlText(item.poNumber)}</td>
+          <td class="mir-ref">${escapeHtmlText(item.heatBatchNo || "-")}</td>
+          <td class="mir-ref">${escapeHtmlText(item.millCertificate || "-")}</td>
+          <td>${visualCell}</td>
+          <td class="text-center">${accCell}</td>
+          <td class="text-center">${rejCell}</td>
+          <td class="text-center" style="min-width:150px;white-space:nowrap;">${actions || "-"}</td>
+        </tr>`;
+      }).join("") : `<tr><td colspan="10" class="text-center" style="padding:18px;color:var(--slate-500);">${all.length ? "Tidak ada data yang cocok dengan pencarian." : "Belum ada material yang dicatat dari PO. Tambahkan material melalui form di atas."}</td></tr>`;
+
+      document.getElementById("mirPageInfo").textContent = `Halaman ${mirPage} dari ${pageCount} • Menampilkan ${pageItems.length} dari ${filtered.length} baris material`;
+      document.getElementById("btnMirPrev").disabled = mirPage <= 1;
+      document.getElementById("btnMirNext").disabled = mirPage >= pageCount;
     }
 
     // ==================== MENU 1: DASHBOARD (TANPA KURVA S, TANPA WARNA, MAX 10 + SEARCH KODE) ====================
@@ -6468,6 +6807,7 @@ Area akan dihapus dari daftar pilihan. Data BOQ (${linkedBoq} item) dan log insp
           if (Array.isArray(data.boqItems)) boqItems = data.boqItems;
           if (data.logs) logs = data.logs.slice().reverse();
           tagRegistry = Array.isArray(data.tagRegistry) ? data.tagRegistry : [];
+          materialReceivingRecords = Array.isArray(data.materialReceiving) ? data.materialReceiving : [];
           buildingRenameMap = JSON.parse(localStorage.getItem("tangguh_v2_building_rename_map")) || {};
           const resolveBuildingName = originalName => {
             let resolved = originalName;
