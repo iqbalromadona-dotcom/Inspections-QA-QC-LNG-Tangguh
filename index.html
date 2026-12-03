@@ -563,6 +563,25 @@
     }
     .nav-badge.amber { background: var(--amber); }
 
+    /* Purchase Order folder navigation */
+    .nav-folder { display:flex; flex-direction:column; gap:3px; }
+    .nav-folder-toggle {
+      width:100%; text-align:left; padding:10px 12px; border-radius:8px;
+      border:1px solid rgba(96,165,250,.18); background:rgba(14,165,233,.07);
+      color:#eaf5ff; font-size:.82rem; font-weight:750; cursor:pointer;
+      display:flex; align-items:center; justify-content:space-between; gap:8px;
+      transition:background .18s,border-color .18s,box-shadow .18s;
+    }
+    .nav-folder-toggle:hover { background:rgba(14,165,233,.15); border-color:rgba(56,189,248,.46); }
+    .nav-folder-toggle.open { border-color:rgba(56,189,248,.5); box-shadow:0 0 15px rgba(14,165,233,.12); }
+    .nav-folder-caret { color:#7dd3fc; font-size:.72rem; transition:transform .2s; }
+    .nav-folder-toggle.open .nav-folder-caret { transform:rotate(90deg); }
+    .nav-submenu { display:none; flex-direction:column; gap:3px; padding:4px 0 5px 12px; margin-left:10px; border-left:1px solid rgba(56,189,248,.3); }
+    .nav-submenu.open { display:flex; }
+    .nav-subitem { padding:8px 10px; font-size:.76rem; color:#b8cce2; border-radius:7px; }
+    .nav-subitem.active { color:#fff; background:rgba(37,99,235,.22); border-left:2px solid #38bdf8; }
+    .nav-subitem:hover { background:rgba(255,255,255,.08); color:#fff; }
+
     /* Sidebar Footer User Profile */
     .sidebar-user {
       padding: 14px 16px;
@@ -1009,6 +1028,16 @@
     .mir-summary-value { font-size:1.25rem; color:var(--navy); font-weight:800; margin-top:3px; }
     .mir-toolbar { display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin:10px 0 12px; }
     .mir-toolbar input { flex:1 1 300px; min-width:200px; }
+    .mir-pagination { display:flex; align-items:center; justify-content:space-between; gap:10px; padding-top:10px; font-size:.75rem; color:var(--slate-500); }
+
+    .po-pdf-preview { border:1px solid #d6e4f2; border-radius:10px; background:#f8fbff; padding:16px; overflow:auto; }
+    .po-pdf-preview .p-head { margin-bottom:10px; }
+    .po-pdf-preview .p-table { background:#fff; }
+    .po-subpanel .card { margin-bottom:16px; }
+    .po-subpanel .card-title { letter-spacing:.1px; }
+    @media print {
+      .po-pdf-preview { border:0; padding:0; background:#fff; }
+    }
     .mir-pagination { display:flex; justify-content:space-between; align-items:center; gap:10px; padding-top:12px; color:var(--slate-500); font-size:0.76rem; }
     @media (max-width:720px) {
       .mir-summary-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
@@ -1130,11 +1159,23 @@
       background: #071426;
     }
     .main-area {
+      position:relative;
       background:
-        radial-gradient(ellipse at 82% 0%, rgba(14, 116, 184, .17), transparent 38%),
-        radial-gradient(ellipse at 12% 70%, rgba(37, 99, 235, .09), transparent 40%),
+        radial-gradient(circle at 18% 12%, rgba(34,211,238,.10) 0 1.5px, transparent 2px) 0 0 / 34px 34px,
+        linear-gradient(135deg, rgba(56,189,248,.045) 25%, transparent 25%, transparent 75%, rgba(56,189,248,.045) 75%) 0 0 / 54px 54px,
+        radial-gradient(ellipse at 82% 0%, rgba(14, 116, 184, .24), transparent 40%),
+        radial-gradient(ellipse at 12% 70%, rgba(37, 99, 235, .14), transparent 42%),
         linear-gradient(135deg, #071426 0%, #0a1930 55%, #071426 100%);
+      background-attachment:fixed;
     }
+    .main-area::before {
+      content:""; position:fixed; inset:0; z-index:0; pointer-events:none;
+      background:
+        linear-gradient(115deg, transparent 0 48%, rgba(56,189,248,.035) 49%, transparent 50% 100%),
+        radial-gradient(ellipse at 50% 50%, transparent 40%, rgba(2,8,23,.24) 100%);
+      opacity:.9;
+    }
+    .main-area > * { position:relative; z-index:1; }
     .topbar {
       background: rgba(5, 15, 31, .94);
       border-bottom: 1px solid rgba(85, 169, 224, .28);
@@ -1185,24 +1226,27 @@
       inset: -1px;
       z-index: 3;
       border-radius: inherit;
-      padding: 1.5px;
+      padding: 2.5px;
       pointer-events: none;
       background: conic-gradient(
         from var(--app-beam-angle),
-        transparent 0deg 286deg,
-        rgba(34, 211, 238, .16) 304deg,
-        rgba(56, 189, 248, .92) 320deg,
-        rgba(255, 255, 255, .96) 326deg,
-        rgba(37, 99, 235, .82) 334deg,
-        transparent 348deg 360deg
+        transparent 0deg 264deg,
+        rgba(34, 211, 238, .28) 284deg,
+        rgba(56, 189, 248, 1) 304deg,
+        rgba(255, 255, 255, 1) 312deg,
+        rgba(14, 165, 233, .98) 326deg,
+        rgba(37, 99, 235, .68) 338deg,
+        transparent 354deg 360deg
       );
       -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
       -webkit-mask-composite: xor;
       mask-composite: exclude;
-      opacity: .8;
-      animation: app-border-beam-rotate 8.5s linear infinite;
+      opacity: 1;
+      filter: drop-shadow(0 0 5px rgba(56,189,248,.75)) drop-shadow(0 0 11px rgba(14,165,233,.3));
+      animation: app-border-beam-rotate 6.2s linear infinite;
     }
-    .kpi-card { box-shadow: 0 8px 22px rgba(0, 0, 0, .12); }
+    .card { box-shadow: 0 10px 26px rgba(0,0,0,.15), 0 0 18px rgba(14,165,233,.075); }
+    .kpi-card { box-shadow: 0 8px 22px rgba(0, 0, 0, .16), 0 0 17px rgba(14,165,233,.12); }
     .card-header { border-bottom-color: #dbe7f3; }
     .card-title { color: #10233d; }
     .card-sub { color: #61758f; }
@@ -1214,7 +1258,7 @@
       .topbar-company-mark img { width: 92px; height: 30px; }
     }
     @media (prefers-reduced-motion: reduce) {
-      .card::after, .kpi-card::after, .modal::after { animation: none; opacity: .32; }
+      .card::after, .kpi-card::after, .modal::after { animation: none; opacity: .48; filter:none; }
     }
 
   </style>
@@ -1633,101 +1677,137 @@
             </div>
           </section>
 
-          <!-- ==================== MENU MATERIAL INSPECTION RECEIVING ==================== -->
+          <!-- ==================== MENU PURCHASE ORDER: INPUT / MIR / PDF ==================== -->
           <section id="secMaterialReceiving" style="display:none;">
-            <div class="card">
-              <div class="card-header">
-                <div>
-                  <div class="card-title">Material Inspection Receiving</div>
-                  <div class="card-sub">Pencatatan material yang diterima berdasarkan Purchase Order. Satu baris mewakili satu jenis material. Drawing / Specification No. &amp; Rev. tidak digunakan.</div>
+            <div id="poInputPanel" class="po-subpanel" style="display:none;">
+              <div class="card">
+                <div class="card-header">
+                  <div>
+                    <div class="card-title">Input Purchase Order</div>
+                    <div class="card-sub">Masukkan material berdasarkan PO yang diterima. Satu baris mewakili satu jenis material; gunakan PO Number yang sama untuk material lain dalam PO yang sama.</div>
+                  </div>
+                  <span class="pill pill-blue">PO • Material Entry</span>
                 </div>
-                <span class="pill pill-blue" id="mirTotalBadge">0 Baris Material</span>
-              </div>
-              <div class="mir-summary-grid">
-                <div class="mir-summary"><div class="mir-summary-label">Total Baris Material</div><div class="mir-summary-value" id="mirSummaryTotal">0</div></div>
-                <div class="mir-summary"><div class="mir-summary-label">Menunggu Pemeriksaan</div><div class="mir-summary-value" id="mirSummaryPending">0</div></div>
-                <div class="mir-summary"><div class="mir-summary-label">Accepted (ACC)</div><div class="mir-summary-value" id="mirSummaryAcc">0</div></div>
-                <div class="mir-summary"><div class="mir-summary-label">Rejected (REJ)</div><div class="mir-summary-value" id="mirSummaryRej">0</div></div>
-              </div>
-              <div id="mirEntryCard" style="display:none;">
-                <div class="card-title" id="mirFormTitle" style="margin:2px 0 10px;">Input Material dari PO</div>
-                <form id="materialReceivingForm" onsubmit="saveMaterialReceiving(event)">
-                  <div class="grid-3">
-                    <div class="form-group" style="grid-column:span 2;">
-                      <label class="form-label" for="mirDescription">Description of Material</label>
-                      <input type="text" id="mirDescription" class="form-control" placeholder="Contoh: HOLLOW 50 X 50 X 1,6 MM" maxlength="240" required />
-                    </div>
-                    <div class="form-group">
-                      <label class="form-label" for="mirQuantity">Quantity</label>
-                      <div style="display:flex;gap:7px;">
-                        <input type="number" id="mirQuantity" class="form-control" min="0.01" step="any" placeholder="53" required />
-                        <input type="text" id="mirUnit" class="form-control" style="max-width:120px;" placeholder="BATANG" maxlength="24" required />
+                <div id="mirEntryCard" style="display:none;">
+                  <div class="card-title" id="mirFormTitle" style="margin:2px 0 12px;">Input Material dari PO</div>
+                  <form id="materialReceivingForm" onsubmit="saveMaterialReceiving(event)">
+                    <div class="grid-3">
+                      <div class="form-group" style="grid-column:span 2;">
+                        <label class="form-label" for="mirDescription">Description of Material</label>
+                        <input type="text" id="mirDescription" class="form-control" placeholder="Contoh: HOLLOW 50 X 50 X 1,6 MM" maxlength="240" required />
+                      </div>
+                      <div class="form-group">
+                        <label class="form-label" for="mirQuantity">Quantity</label>
+                        <div style="display:flex;gap:7px;">
+                          <input type="number" id="mirQuantity" class="form-control" min="0.01" step="any" placeholder="53" required />
+                          <input type="text" id="mirUnit" class="form-control" style="max-width:120px;" placeholder="BATANG" maxlength="24" required />
+                        </div>
+                      </div>
+                      <div class="form-group">
+                        <label class="form-label" for="mirPoNumber">PO Number</label>
+                        <input type="text" id="mirPoNumber" class="form-control" list="mirPoNumberList" placeholder="PO-Tangguh/TSE/XII/2026/01" maxlength="120" required />
+                        <datalist id="mirPoNumberList"></datalist>
+                      </div>
+                      <div class="form-group">
+                        <label class="form-label" for="mirHeatBatchNo">Heat No. / Batch No.</label>
+                        <input type="text" id="mirHeatBatchNo" class="form-control" placeholder="Nomor heat / batch atau -" maxlength="120" />
+                      </div>
+                      <div class="form-group">
+                        <label class="form-label" for="mirMillCertificate">Mill Certificate</label>
+                        <input type="text" id="mirMillCertificate" class="form-control" placeholder="Nomor mill certificate atau -" maxlength="160" />
                       </div>
                     </div>
-                    <div class="form-group">
-                      <label class="form-label" for="mirPoNumber">PO Number</label>
-                      <input type="text" id="mirPoNumber" class="form-control" placeholder="PO-Tangguh/TSE/XII/2026/01" maxlength="120" required />
+                    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+                      <button type="submit" class="btn btn-primary" id="btnSaveMir">Simpan Material ke PO</button>
+                      <button type="button" class="btn btn-light" onclick="resetMaterialReceivingForm()">Bersihkan Form</button>
+                      <button type="button" class="btn btn-light" id="btnCancelMirEdit" style="display:none;" onclick="resetMaterialReceivingForm()">Batal Edit</button>
+                      <span id="mirFormFeedback" style="font-size:0.76rem;color:var(--slate-500);"></span>
                     </div>
-                    <div class="form-group">
-                      <label class="form-label" for="mirHeatBatchNo">Heat No. / Batch No.</label>
-                      <input type="text" id="mirHeatBatchNo" class="form-control" placeholder="Nomor heat / batch atau -" maxlength="120" />
-                    </div>
-                    <div class="form-group">
-                      <label class="form-label" for="mirMillCertificate">Mill Certificate</label>
-                      <input type="text" id="mirMillCertificate" class="form-control" placeholder="Nomor mill certificate atau -" maxlength="160" />
-                    </div>
+                  </form>
+                  <div class="tag-registry-preview" style="margin-top:12px;">
+                    Purchasing memasukkan data PO dan material. Kolom Visual Check serta Result ACC/REJ dikerjakan oleh QA/QC setelah pemeriksaan fisik material.
                   </div>
-                  <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-                    <button type="submit" class="btn btn-primary" id="btnSaveMir">Simpan Material</button>
-                    <button type="button" class="btn btn-light" onclick="resetMaterialReceivingForm()">Bersihkan Form</button>
-                    <button type="button" class="btn btn-light" id="btnCancelMirEdit" style="display:none;" onclick="resetMaterialReceivingForm()">Batal Edit</button>
-                    <span id="mirFormFeedback" style="font-size:0.76rem;color:var(--slate-500);"></span>
-                  </div>
-                </form>
-                <div class="tag-registry-preview" style="margin-top:12px;">
-                  Purchasing mengisi data material dan referensi PO. Kolom Visual Check serta Result ACC/REJ diisi setelah pemeriksaan fisik material dilakukan oleh QA/QC.
                 </div>
-              </div>
-              <div id="mirInspectorNote" class="tag-registry-preview" style="display:none;margin-top:0;">
-                Gunakan kolom Visual Check dan Result untuk mencatat hasil pemeriksaan material. ACC mensyaratkan Visual Check √, sedangkan REJ mensyaratkan Visual Check X.
+                <div id="mirInputPermissionNote" class="tag-registry-preview" style="display:none;">
+                  Akun ini hanya dapat melihat data Purchase Order. Input PO hanya tersedia untuk Purchasing, PM, dan Site Engineer.
+                </div>
               </div>
             </div>
 
-            <div class="card">
-              <div class="card-header">
-                <div>
-                  <div class="card-title">Daftar Material Inspection Receiving</div>
-                  <div class="card-sub">Daftar material berdasarkan PO yang sudah dimasukkan ke sistem.</div>
+            <div id="mirListPanel" class="po-subpanel" style="display:none;">
+              <div class="card">
+                <div class="card-header">
+                  <div>
+                    <div class="card-title">Daftar Material Inspection Receiving</div>
+                    <div class="card-sub">Daftar material dari seluruh PO, termasuk status Visual Check dan hasil ACC/REJ.</div>
+                  </div>
+                  <span class="pill pill-blue" id="mirTotalBadge">0 Baris Material</span>
+                  <button type="button" class="btn btn-light btn-sm" onclick="syncFromCloud(true).then(ok=>{if(ok)renderMaterialReceiving();})">Refresh Daftar</button>
                 </div>
-                <button type="button" class="btn btn-light btn-sm" onclick="syncFromCloud(true).then(ok=>{if(ok)renderMaterialReceiving();})">Refresh Daftar</button>
+                <div class="mir-summary-grid">
+                  <div class="mir-summary"><div class="mir-summary-label">Total Baris Material</div><div class="mir-summary-value" id="mirSummaryTotal">0</div></div>
+                  <div class="mir-summary"><div class="mir-summary-label">Menunggu Pemeriksaan</div><div class="mir-summary-value" id="mirSummaryPending">0</div></div>
+                  <div class="mir-summary"><div class="mir-summary-label">Accepted (ACC)</div><div class="mir-summary-value" id="mirSummaryAcc">0</div></div>
+                  <div class="mir-summary"><div class="mir-summary-label">Rejected (REJ)</div><div class="mir-summary-value" id="mirSummaryRej">0</div></div>
+                </div>
+                <div id="mirInspectorNote" class="tag-registry-preview" style="display:none;margin:0 0 12px;">
+                  Gunakan kolom Visual Check dan Result untuk mencatat hasil pemeriksaan material. ACC mensyaratkan Visual Check √, sedangkan REJ mensyaratkan Visual Check X.
+                </div>
+                <div class="mir-toolbar">
+                  <input type="search" id="mirSearch" class="form-control" placeholder="Cari deskripsi material, PO Number, Heat/Batch, atau Mill Certificate..." oninput="mirPage=1;renderMaterialReceiving();" autocomplete="off" />
+                </div>
+                <div class="table-wrap">
+                  <table class="mir-table">
+                    <thead>
+                      <tr>
+                        <th rowspan="2">No</th>
+                        <th rowspan="2">Description of Material</th>
+                        <th rowspan="2">Quantity</th>
+                        <th rowspan="2">PO Number</th>
+                        <th rowspan="2">Heat No. / Batch No.</th>
+                        <th rowspan="2">Mill Certificate</th>
+                        <th rowspan="2">Visual Check</th>
+                        <th colspan="2" class="text-center">Result</th>
+                        <th rowspan="2" class="text-center">Aksi</th>
+                      </tr>
+                      <tr><th class="text-center">ACC</th><th class="text-center">REJ</th></tr>
+                    </thead>
+                    <tbody id="mirTableBody"></tbody>
+                  </table>
+                </div>
+                <div class="mir-pagination">
+                  <span id="mirPageInfo">Halaman 1 dari 1</span>
+                  <div style="display:flex;gap:7px;">
+                    <button type="button" class="btn btn-light btn-sm" id="btnMirPrev" onclick="changeMirPage(-1)" disabled>Prev</button>
+                    <button type="button" class="btn btn-light btn-sm" id="btnMirNext" onclick="changeMirPage(1)" disabled>Next</button>
+                  </div>
+                </div>
               </div>
-              <div class="mir-toolbar">
-                <input type="search" id="mirSearch" class="form-control" placeholder="Cari deskripsi material, PO Number, Heat/Batch, atau Mill Certificate..." oninput="mirPage=1;renderMaterialReceiving();" autocomplete="off" />
-              </div>
-              <div class="table-wrap">
-                <table class="mir-table">
-                  <thead>
-                    <tr>
-                      <th rowspan="2">No</th>
-                      <th rowspan="2">Description of Material</th>
-                      <th rowspan="2">Quantity</th>
-                      <th rowspan="2">PO Number</th>
-                      <th rowspan="2">Heat No. / Batch No.</th>
-                      <th rowspan="2">Mill Certificate</th>
-                      <th rowspan="2">Visual Check</th>
-                      <th colspan="2" class="text-center">Result</th>
-                      <th rowspan="2" class="text-center">Aksi</th>
-                    </tr>
-                    <tr><th class="text-center">ACC</th><th class="text-center">REJ</th></tr>
-                  </thead>
-                  <tbody id="mirTableBody"></tbody>
-                </table>
-              </div>
-              <div class="mir-pagination">
-                <span id="mirPageInfo">Halaman 1 dari 1</span>
-                <div style="display:flex;gap:7px;">
-                  <button type="button" class="btn btn-light btn-sm" id="btnMirPrev" onclick="changeMirPage(-1)" disabled>Prev</button>
-                  <button type="button" class="btn btn-light btn-sm" id="btnMirNext" onclick="changeMirPage(1)" disabled>Next</button>
+            </div>
+
+            <div id="poPdfPanel" class="po-subpanel" style="display:none;">
+              <div class="card">
+                <div class="card-header">
+                  <div>
+                    <div class="card-title">Cetak PDF Purchase Order</div>
+                    <div class="card-sub">Pilih satu PO untuk menghasilkan lembar Material Inspection Receiving siap cetak atau disimpan sebagai PDF.</div>
+                  </div>
+                  <span class="pill pill-blue">A4 Landscape</span>
+                </div>
+                <div class="grid-2" style="align-items:end;">
+                  <div class="form-group">
+                    <label class="form-label" for="poPdfSelect">Pilih PO Number</label>
+                    <select id="poPdfSelect" class="form-control" onchange="renderPurchaseOrderPdf()">
+                      <option value="">Memuat daftar PO...</option>
+                    </select>
+                  </div>
+                  <div class="form-group" style="display:flex;gap:8px;align-items:end;">
+                    <button type="button" class="btn btn-primary" id="btnPrintPoPdf" onclick="printPurchaseOrderPdf()" disabled>Cetak / Simpan PDF</button>
+                    <button type="button" class="btn btn-light" onclick="renderPurchaseOrderPdf()">Refresh Preview</button>
+                  </div>
+                </div>
+                <div id="poPdfPreview" class="po-pdf-preview">
+                  <div class="empty-state">Pilih nomor PO untuk melihat preview dokumen.</div>
                 </div>
               </div>
             </div>
@@ -2462,6 +2542,8 @@
     let materialReceivingRecords = [];
     let editingMaterialReceivingId = null;
     let mirPage = 1;
+    let purchaseOrderExpanded = true;
+    let selectedPurchaseOrderForPdf = "";
     let editingTagRegistrationCode = null;
     let selectedTagRegistryGroup = "";
     let tagRegistryPage = 1;
@@ -2899,8 +2981,31 @@
           headers: { "Content-Type": "text/plain;charset=utf-8" },
           body: JSON.stringify({ action: "login", username: u, password: p })
         });
-        const data = await res.json();
-        if (!res.ok || data.status !== "success" || !data.user || !data.sessionToken) {
+        let responseOk = res.ok;
+        let data = await res.json();
+        if (data && data.code === "SESSION_ACTIVE" && data.requiresTakeover === true) {
+          const confirmed = confirm(
+            data.message + "\n\nPilih OK untuk memutus sesi lama dan login pada perangkat ini. Jika perangkat lama masih digunakan, sesi pada perangkat lama akan terputus."
+          );
+          if (!confirmed) {
+            errBox.textContent = "Akun masih tercatat aktif. Anda dapat mencoba lagi setelah sesi lama ditutup, atau pilih OK pada konfirmasi pemulihan sesi.";
+            errBox.style.display = "block";
+            return;
+          }
+          const takeoverResponse = await fetch(apiUrl, {
+            method: "POST",
+            headers: { "Content-Type": "text/plain;charset=utf-8" },
+            body: JSON.stringify({ action: "login", username: u, password: p, forceTakeover: true })
+          });
+          responseOk = takeoverResponse.ok;
+          data = await takeoverResponse.json();
+          if (!takeoverResponse.ok || data.status !== "success" || !data.user || !data.sessionToken) {
+            errBox.textContent = data.message || "Pemulihan sesi gagal. Silakan ulangi login.";
+            errBox.style.display = "block";
+            return;
+          }
+        }
+        if (!responseOk || data.status !== "success" || !data.user || !data.sessionToken) {
           errBox.textContent = data.message || "Username atau sandi salah, atau akun tidak aktif.";
           errBox.style.display = "block";
           return;
@@ -2980,7 +3085,7 @@
       if (isTechnicianRole()) {
         switchMenu("inspection");
       } else if (isPurchasingRole()) {
-        switchMenu("materialReceiving");
+        switchMenu("poInput");
       } else {
         switchMenu("dashboard");
       }
@@ -3205,6 +3310,14 @@ Area akan dihapus dari daftar pilihan. Data BOQ (${linkedBoq} item) dan log insp
       const reworkCnt = scopedLogs.filter(l => l.statusApproval === "Rework").length;
       const inTransitCnt = scopedLogs.filter(l => l.statusTracking === "Dalam Pengiriman").length;
       const shippingCnt = scopedLogs.filter(l => l.statusTracking === "Siap Kirim" || l.statusTracking === "Dalam Pengiriman").length;
+      const poChildren = [];
+      if (isManagerRole() || isPurchasingRole()) {
+        poChildren.push({ id:"poInput", label:"Input PO" });
+      }
+      if (isManagerRole() || isPurchasingRole() || (isTechnicianRole() && currentUser.bisaInput === true)) {
+        poChildren.push({ id:"mirList", label:"Daftar Material Inspection Receiving" });
+        poChildren.push({ id:"poPdf", label:"Cetak PDF" });
+      }
 
       let items = [];
       if (isManagerRole()) {
@@ -3214,32 +3327,15 @@ Area akan dihapus dari daftar pilihan. Data BOQ (${linkedBoq} item) dan log insp
           { id: "doc", label: "2. Kelola BOQ & Doc Control", badge: "" },
           { id: "tagRegistry", label: "3. Registrasi Kode Tag Fisik", badge: "" },
           { id: "inspection", label: "4. Input Inspeksi QA/QC", badge: "" },
-          {
-            id: "approval",
-            label: "5. Approval Jakarta",
-            badge: (pendingApp + reworkCnt) > 0 ? `${pendingApp + reworkCnt}` : "",
-            badgeCls: reworkCnt > 0 ? "" : "amber"
-          },
-          {
-            id: "shipping",
-            label: "6. Pengiriman Material",
-            badge: shippingCnt > 0 ? `${shippingCnt}` : "",
-            badgeCls: "amber"
-          },
-          {
-            id: "papua",
-            label: "7. QC Incoming Papua",
-            badge: inTransitCnt > 0 ? `${inTransitCnt}` : "",
-            badgeCls: "amber"
-          },
+          { id: "approval", label: "5. Approval Jakarta", badge: (pendingApp + reworkCnt) > 0 ? `${pendingApp + reworkCnt}` : "", badgeCls: reworkCnt > 0 ? "" : "amber" },
+          { id: "shipping", label: "6. Pengiriman Material", badge: shippingCnt > 0 ? `${shippingCnt}` : "", badgeCls: "amber" },
+          { id: "papua", label: "7. QC Incoming Papua", badge: inTransitCnt > 0 ? `${inTransitCnt}` : "", badgeCls: "amber" },
           { id: "pdf", label: "8. Cetak PDF Berbasis BOQ", badge: "" },
-          { id: "materialReceiving", label: "9. Material Inspection Receiving", badge: "" }
+          ...(poChildren.length ? [{ type:"folder", id:"purchaseOrder", label:"9. Purchase Order", children:poChildren }] : [])
         ];
       } else if (isPurchasingRole()) {
         document.getElementById("navSectionLabel").textContent = "Menu Purchasing";
-        items = [
-          { id: "materialReceiving", label: "1. Material Inspection Receiving", badge: "" }
-        ];
+        items = [{ type:"folder", id:"purchaseOrder", label:"Purchase Order", children:poChildren }];
       } else if (isGuestRole()) {
         document.getElementById("navSectionLabel").textContent = "Menu Guest (Lihat Data)";
         items = [
@@ -3248,47 +3344,51 @@ Area akan dihapus dari daftar pilihan. Data BOQ (${linkedBoq} item) dan log insp
           { id: "pdf", label: "3. Laporan BOQ (View)", badge: "" }
         ];
       } else {
-        // Akun Teknisi (teknisi1, teknisi2, teknisi3): Hilangkan Dashboard & Document Control, fokus QC Jakarta & QC Incoming Papua
         document.getElementById("navSectionLabel").textContent = "Menu Proses QC";
         items = [
-          {
-            id: "inspection",
-            label: "1. Input Inspeksi QA/QC",
-            badge: ""
-          },
-          {
-            id: "papua",
-            label: "2. QC Incoming Papua",
-            badge: inTransitCnt > 0 ? `${inTransitCnt}` : "",
-            badgeCls: "amber"
-          },
-          ...(currentUser && currentUser.bisaInput === true
-            ? [{ id: "materialReceiving", label: "3. Material Inspection Receiving", badge: "" }]
-            : [])
+          { id:"inspection", label:"1. Input Inspeksi QA/QC", badge:"" },
+          { id:"papua", label:"2. QC Incoming Papua", badge:inTransitCnt > 0 ? `${inTransitCnt}` : "", badgeCls:"amber" },
+          ...(poChildren.length ? [{ type:"folder", id:"purchaseOrder", label:"3. Purchase Order", children:poChildren }] : [])
         ];
       }
 
-      document.getElementById("sideNavMenu").innerHTML = items.map(it => `
-        <button class="nav-item ${activeMenu === it.id ? 'active' : ''}" onclick="switchMenu('${it.id}')">
+      const renderNavItem = (it, sub = false) => `
+        <button class="nav-item ${sub ? "nav-subitem" : ""} ${activeMenu === it.id ? "active" : ""}" onclick="switchMenu('${it.id}')">
           <span>${it.label}</span>
-          ${it.badge ? `<span class="nav-badge ${it.badgeCls || ''}">${it.badge}</span>` : ""}
-        </button>
-      `).join("");
+          ${it.badge ? `<span class="nav-badge ${it.badgeCls || ""}">${it.badge}</span>` : ""}
+        </button>`;
+      document.getElementById("sideNavMenu").innerHTML = items.map(it => {
+        if (it.type !== "folder") return renderNavItem(it);
+        const isOpen = purchaseOrderExpanded;
+        return `
+          <div class="nav-folder">
+            <button type="button" class="nav-folder-toggle ${isOpen ? "open" : ""}" aria-expanded="${isOpen}" onclick="togglePurchaseOrderFolder()">
+              <span><span style="opacity:.78;margin-right:5px;">▣</span>${it.label}</span>
+              <span class="nav-folder-caret">›</span>
+            </button>
+            <div class="nav-submenu ${isOpen ? "open" : ""}">
+              ${it.children.map(child => renderNavItem(child, true)).join("")}
+            </div>
+          </div>`;
+      }).join("");
+    }
+
+    function togglePurchaseOrderFolder() {
+      purchaseOrderExpanded = !purchaseOrderExpanded;
+      renderSidebarNav();
     }
 
     function switchMenu(menuId) {
-      if (isPurchasingRole() && menuId !== "materialReceiving") {
-        menuId = "materialReceiving";
-      }
-      if (isTechnicianRole() && menuId === "materialReceiving" && currentUser.bisaInput !== true) {
-        menuId = "inspection";
-      }
-      if (isTechnicianRole() && (menuId === "dashboard" || menuId === "doc" || menuId === "tagRegistry" || menuId === "approval" || menuId === "shipping" || menuId === "pdf" || menuId === "guestData")) {
-        menuId = "inspection";
-      }
-      if (isGuestRole() && (menuId === "doc" || menuId === "tagRegistry" || menuId === "materialReceiving" || menuId === "inspection" || menuId === "approval" || menuId === "shipping" || menuId === "papua")) {
-        menuId = "dashboard";
-      }
+      // Kompatibilitas dengan ID menu lama yang mungkin tersimpan pada tab.
+      if (menuId === "materialReceiving") menuId = isPurchasingRole() ? "poInput" : "mirList";
+      let isPoMenu = ["poInput", "mirList", "poPdf"].includes(menuId);
+      if (isPurchasingRole() && !isPoMenu) menuId = "poInput";
+      if (isTechnicianRole() && menuId === "poInput") menuId = "mirList";
+      if (isTechnicianRole() && (menuId === "dashboard" || menuId === "doc" || menuId === "tagRegistry" || menuId === "approval" || menuId === "shipping" || menuId === "pdf" || menuId === "guestData")) menuId = "inspection";
+      if (isGuestRole() && (menuId === "doc" || menuId === "tagRegistry" || isPoMenu || menuId === "inspection" || menuId === "approval" || menuId === "shipping" || menuId === "papua")) menuId = "dashboard";
+      if (menuId === "poInput" && !canManageMaterialReceiving()) menuId = "mirList";
+      isPoMenu = ["poInput", "mirList", "poPdf"].includes(menuId);
+      if (isPoMenu) purchaseOrderExpanded = true;
 
       activeMenu = menuId;
       toggleSidebar(false);
@@ -3299,7 +3399,6 @@ Area akan dihapus dari daftar pilihan. Data BOQ (${linkedBoq} item) dan log insp
         guestData: "secGuestData",
         doc: "secDocControl",
         tagRegistry: "secTagRegistry",
-        materialReceiving: "secMaterialReceiving",
         inspection: "secInspection",
         approval: "secApproval",
         shipping: "secShipping",
@@ -3309,13 +3408,19 @@ Area akan dihapus dari daftar pilihan. Data BOQ (${linkedBoq} item) dan log insp
       Object.keys(sections).forEach(k => {
         document.getElementById(sections[k]).style.display = (k === menuId) ? "block" : "none";
       });
+      document.getElementById("secMaterialReceiving").style.display = isPoMenu ? "block" : "none";
+      document.getElementById("poInputPanel").style.display = menuId === "poInput" ? "block" : "none";
+      document.getElementById("mirListPanel").style.display = menuId === "mirList" ? "block" : "none";
+      document.getElementById("poPdfPanel").style.display = menuId === "poPdf" ? "block" : "none";
 
       const titles = {
         dashboard: "Dashboard Monitoring & Rekapitulasi BOQ",
         guestData: "Data Log Inspeksi & Tracking Material (Mode Guest)",
         doc: "Kelola BOQ & Document Control",
         tagRegistry: "Registrasi Kode Tag Fisik",
-        materialReceiving: "Material Inspection Receiving",
+        poInput: "Purchase Order — Input PO",
+        mirList: "Purchase Order — Daftar Material Inspection Receiving",
+        poPdf: "Purchase Order — Cetak PDF",
         inspection: currentUser.role === "PM"
           ? "Input Inspeksi QA/QC (Tidak Tersedia untuk PM)"
           : (isManagerRole() ? "Input Inspeksi QA/QC Jakarta" : "Input Inspeksi QA/QC — Workshop Jakarta"),
@@ -3354,7 +3459,10 @@ Area akan dihapus dari daftar pilihan. Data BOQ (${linkedBoq} item) dan log insp
       if (activeMenu === "guestData") renderGuestDataTable();
       if (activeMenu === "doc") renderDocControl();
       if (activeMenu === "tagRegistry") renderTagRegistry();
-      if (activeMenu === "materialReceiving") renderMaterialReceiving();
+      if (["poInput", "mirList", "poPdf"].includes(activeMenu)) {
+        renderMaterialReceiving();
+        if (activeMenu === "poPdf") renderPurchaseOrderPdf();
+      }
       if (activeMenu === "inspection") setupInspectionView();
       if (activeMenu === "approval") renderInspectionTables();
       if (activeMenu === "shipping") renderShippingTracking();
@@ -3375,6 +3483,7 @@ Area akan dihapus dari daftar pilihan. Data BOQ (${linkedBoq} item) dan log insp
 
     function openEditMaterialReceiving(idMir) {
       if (!canManageMaterialReceiving()) return;
+      if (activeMenu !== "poInput") switchMenu("poInput");
       const record = materialReceivingRecords.find(item => item.idMir === idMir);
       if (!record) return;
       if (!isManagerRole() && (record.visualCheck !== "Pending" || record.result !== "Pending")) {
@@ -3474,8 +3583,10 @@ Area akan dihapus dari daftar pilihan. Data BOQ (${linkedBoq} item) dan log insp
     function renderMaterialReceiving() {
       const entryCard = document.getElementById("mirEntryCard");
       const inspectorNote = document.getElementById("mirInspectorNote");
-      if (entryCard) entryCard.style.display = canManageMaterialReceiving() ? "block" : "none";
-      if (inspectorNote) inspectorNote.style.display = (!canManageMaterialReceiving() && canInspectMaterialReceiving()) ? "block" : "none";
+      if (entryCard) entryCard.style.display = (activeMenu === "poInput" && canManageMaterialReceiving()) ? "block" : "none";
+      const inputNote = document.getElementById("mirInputPermissionNote");
+      if (inputNote) inputNote.style.display = (activeMenu === "poInput" && !canManageMaterialReceiving()) ? "block" : "none";
+      if (inspectorNote) inspectorNote.style.display = (activeMenu === "mirList" && !canManageMaterialReceiving() && canInspectMaterialReceiving()) ? "block" : "none";
 
       const all = Array.isArray(materialReceivingRecords) ? materialReceivingRecords.slice() : [];
       const pending = all.filter(item => item.result === "Pending").length;
@@ -3535,6 +3646,85 @@ Area akan dihapus dari daftar pilihan. Data BOQ (${linkedBoq} item) dan log insp
       document.getElementById("mirPageInfo").textContent = `Halaman ${mirPage} dari ${pageCount} • Menampilkan ${pageItems.length} dari ${filtered.length} baris material`;
       document.getElementById("btnMirPrev").disabled = mirPage <= 1;
       document.getElementById("btnMirNext").disabled = mirPage >= pageCount;
+
+      const poList = [...new Set(all.map(item => String(item.poNumber || "").trim()).filter(Boolean))].sort();
+      const datalist = document.getElementById("mirPoNumberList");
+      if (datalist) datalist.innerHTML = poList.map(po => `<option value="${escapeHtmlText(po)}"></option>`).join("");
+    }
+
+    function renderPurchaseOrderPdf() {
+      const select = document.getElementById("poPdfSelect");
+      const preview = document.getElementById("poPdfPreview");
+      const printButton = document.getElementById("btnPrintPoPdf");
+      if (!select || !preview || !printButton) return;
+      const poList = [...new Set((materialReceivingRecords || []).map(item => String(item.poNumber || "").trim()).filter(Boolean))].sort();
+      // Saat event onchange, pilih nilai terkini dari dropdown; saat refresh data,
+      // pertahankan pilihan yang sebelumnya masih tersedia.
+      const previous = select.options && select.options.length > 1 ? select.value : selectedPurchaseOrderForPdf;
+      select.innerHTML = `<option value="">Pilih Nomor PO...</option><option value="__ALL__">Semua PO</option>` +
+        poList.map(po => `<option value="${escapeHtmlText(po)}">${escapeHtmlText(po)}</option>`).join("");
+      selectedPurchaseOrderForPdf = poList.includes(previous) || previous === "__ALL__" ? previous : "";
+      select.value = selectedPurchaseOrderForPdf;
+      if (!select.value) {
+        preview.innerHTML = `<div class="empty-state" style="padding:28px;text-align:center;color:var(--slate-500);">Pilih nomor PO untuk menampilkan preview dokumen.</div>`;
+        printButton.disabled = true;
+        return;
+      }
+      const rows = select.value === "__ALL__" ? (materialReceivingRecords || []).slice() : (materialReceivingRecords || []).filter(item => item.poNumber === select.value);
+      preview.innerHTML = buildPurchaseOrderReportHtml(rows, select.value);
+      printButton.disabled = rows.length === 0;
+    }
+
+    function buildPurchaseOrderReportHtml(records, selectedPo) {
+      const rows = (records || []).slice().sort((a,b) => String(a.poNumber).localeCompare(String(b.poNumber)) || String(a.description).localeCompare(String(b.description)));
+      const today = new Date().toLocaleDateString("id-ID", { day:"2-digit", month:"long", year:"numeric" });
+      const poLabel = selectedPo === "__ALL__" ? "SEMUA PURCHASE ORDER" : selectedPo;
+      const tableRows = rows.length ? rows.map((item, index) => `
+        <tr>
+          <td style="text-align:center;">${index + 1}</td>
+          <td>${escapeHtmlText(item.description || "-")}</td>
+          <td style="text-align:center;white-space:nowrap;">${Number(item.quantity || 0).toLocaleString("id-ID", { maximumFractionDigits:2 })} ${escapeHtmlText(item.unit || "")}</td>
+          <td>${escapeHtmlText(item.poNumber || "-")}</td>
+          <td>${escapeHtmlText(item.heatBatchNo || "-")}</td>
+          <td>${escapeHtmlText(item.millCertificate || "-")}</td>
+          <td style="text-align:center;">${item.visualCheck === "✓" ? "√ / OK" : item.visualCheck === "X" ? "X / NG" : "Belum Dicek"}</td>
+          <td style="text-align:center;">${item.result === "ACC" ? "✓" : ""}</td>
+          <td style="text-align:center;">${item.result === "REJ" ? "✓" : ""}</td>
+        </tr>`).join("") : `<tr><td colspan="9" style="text-align:center;padding:14px;">Tidak ada material untuk PO ini.</td></tr>`;
+      const pending = rows.filter(item => item.result === "Pending").length;
+      const accepted = rows.filter(item => item.result === "ACC").length;
+      const rejected = rows.filter(item => item.result === "REJ").length;
+      const header = `
+        <div class="p-head">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:20px;">
+            <div><h2 style="font-size:15pt;">MATERIAL INSPECTION RECEIVING</h2><p><strong>Proyek:</strong> LNG Tangguh UCC Utility</p></div>
+            <div style="font-weight:900;font-size:16pt;letter-spacing:1px;color:#1e2c70;">BSE</div>
+          </div>
+          <p><strong>PO Number:</strong> ${escapeHtmlText(poLabel)} &nbsp; | &nbsp; <strong>Tanggal Cetak:</strong> ${today} &nbsp; | &nbsp; <strong>Jumlah Baris:</strong> ${rows.length}</p>
+        </div>`;
+      const summary = `<div style="display:flex;gap:18px;margin:8px 0 14px;font-size:9pt;"><span><strong>Total Material:</strong> ${rows.length}</span><span><strong>Menunggu:</strong> ${pending}</span><span><strong>ACC:</strong> ${accepted}</span><span><strong>REJ:</strong> ${rejected}</span></div>`;
+      const table = `
+        <table class="p-table">
+          <thead><tr>
+            <th style="width:28px;text-align:center;">No</th><th>Description of Material</th><th>Quantity</th><th>PO Number</th><th>Heat No. / Batch No.</th><th>Mill Certificate</th><th>Visual Check</th><th>ACC</th><th>REJ</th>
+          </tr></thead>
+          <tbody>${tableRows}</tbody>
+        </table>`;
+      const signatures = `<table class="p-sign-table"><tr>
+        <td><div>Disiapkan oleh,</div><div class="p-sign-space"></div><div class="p-sign-line"></div><div><strong>Purchasing</strong></div></td>
+        <td><div>Diperiksa oleh,</div><div class="p-sign-space"></div><div class="p-sign-line"></div><div><strong>QA/QC Inspector</strong></div></td>
+        <td><div>Disetujui oleh,</div><div class="p-sign-space"></div><div class="p-sign-line"></div><div><strong>Project Manager</strong></div></td>
+      </tr></table>`;
+      return header + summary + table + signatures;
+    }
+
+    function printPurchaseOrderPdf() {
+      const select = document.getElementById("poPdfSelect");
+      if (!select || !select.value) { alert("Pilih nomor PO terlebih dahulu."); return; }
+      const rows = select.value === "__ALL__" ? (materialReceivingRecords || []).slice() : (materialReceivingRecords || []).filter(item => item.poNumber === select.value);
+      if (!rows.length) { alert("Tidak ada data material untuk PO yang dipilih."); return; }
+      document.getElementById("printOnlyArea").innerHTML = buildPurchaseOrderReportHtml(rows, select.value);
+      window.print();
     }
 
     // ==================== MENU 1: DASHBOARD (TANPA KURVA S, TANPA WARNA, MAX 10 + SEARCH KODE) ====================
