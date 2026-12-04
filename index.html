@@ -1017,19 +1017,20 @@
     }
 
     /* Material Receiving — tabel ringkas, proporsional, dan mudah dibaca */
-    .mir-table { min-width:1290px; width:100%; table-layout:fixed; border-collapse:separate; border-spacing:0; }
-    .mir-table th, .mir-table td { vertical-align:middle; white-space:normal; padding:11px 10px; line-height:1.38; }
+    .mir-table { min-width:1390px; width:100%; table-layout:fixed; border-collapse:separate; border-spacing:0; }
+    .mir-table th, .mir-table td { vertical-align:middle; white-space:normal; padding:10px 9px; line-height:1.38; }
     .mir-table th { font-size:.72rem; font-weight:800; color:#334155; background:#f4f8fc; border-bottom:1px solid #cbd8e6; }
     .mir-table td { font-size:.76rem; color:#172b45; }
     .mir-table th:nth-child(1), .mir-table td:nth-child(1) { width:42px; text-align:center; }
-    .mir-table th:nth-child(2), .mir-table td:nth-child(2) { width:220px; }
-    .mir-table th:nth-child(3), .mir-table td:nth-child(3) { width:100px; }
-    .mir-table th:nth-child(4), .mir-table td:nth-child(4) { width:180px; }
-    .mir-table th:nth-child(5), .mir-table td:nth-child(5) { width:140px; }
-    .mir-table th:nth-child(6), .mir-table td:nth-child(6) { width:155px; }
-    .mir-table th:nth-child(7), .mir-table td:nth-child(7) { width:135px; }
-    .mir-table th:nth-child(8), .mir-table td:nth-child(8) { width:130px; }
-    .mir-table th:nth-child(9), .mir-table td:nth-child(9) { width:188px; }
+    .mir-table th:nth-child(2), .mir-table td:nth-child(2) { width:205px; }
+    .mir-table th:nth-child(3), .mir-table td:nth-child(3) { width:95px; }
+    .mir-table th:nth-child(4), .mir-table td:nth-child(4) { width:165px; }
+    .mir-table th:nth-child(5), .mir-table td:nth-child(5) { width:130px; }
+    .mir-table th:nth-child(6), .mir-table td:nth-child(6) { width:145px; }
+    .mir-table th:nth-child(7), .mir-table td:nth-child(7) { width:105px; }
+    .mir-table th:nth-child(8), .mir-table td:nth-child(8) { width:115px; }
+    .mir-table th:nth-child(9), .mir-table td:nth-child(9) { width:120px; }
+    .mir-table th:nth-child(10), .mir-table td:nth-child(10) { width:188px; }
     .mir-table .mir-desc { min-width:0; overflow-wrap:anywhere; font-weight:700; }
     .mir-table .mir-ref { min-width:0; overflow-wrap:anywhere; word-break:normal; color:#425773; }
     .mir-table .mir-qty-edit { display:flex; flex-direction:column; gap:3px; min-width:0; }
@@ -1042,6 +1043,14 @@
     .mir-table .mir-balance-cell strong { font-variant-numeric:tabular-nums; white-space:normal; }
     .mir-table .mir-actions { display:flex; align-items:center; justify-content:flex-start; gap:5px; flex-wrap:wrap; }
     .mir-table .mir-actions .btn { padding:6px 8px; font-size:.69rem; white-space:nowrap; }
+    .mir-evidence-list { display:flex; align-items:center; gap:5px; flex-wrap:wrap; min-width:78px; }
+    .mir-evidence-thumb { display:inline-flex; width:48px; height:40px; overflow:hidden; border:1px solid #cbd8e6; border-radius:6px; background:#fff; align-items:center; justify-content:center; }
+    .mir-evidence-thumb img { width:100%; height:100%; object-fit:cover; display:block; }
+    .mir-evidence-pdf { display:inline-flex; align-items:center; justify-content:center; min-width:44px; padding:6px 7px; border-radius:6px; border:1px solid #fecaca; background:#fff1f2; color:#be123c; font-size:.68rem; font-weight:800; text-decoration:none; }
+    .mir-evidence-more { font-size:.67rem; color:var(--slate-500); }
+    .po-attachment-selected { margin-top:5px; color:var(--slate-500); font-size:.72rem; line-height:1.45; }
+    .po-attachment-current { display:flex; flex-wrap:wrap; gap:6px; margin-top:7px; }
+    .po-attachment-current a { display:inline-flex; align-items:center; gap:5px; padding:5px 8px; border:1px solid #bfdbfe; background:#eff6ff; border-radius:7px; color:#1d4ed8; font-size:.72rem; text-decoration:none; }
     .mir-table tbody tr:nth-child(even) { background:#fbfdff; }
     .mir-table tbody tr:hover { background:#f1f7fd; }
     .mir-summary-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; margin-bottom:14px; }
@@ -1765,7 +1774,7 @@
                       </div>
                       <div class="form-group">
                         <label class="form-label" for="mirPoNumber">PO Number</label>
-                        <input type="text" id="mirPoNumber" class="form-control" list="mirPoNumberList" placeholder="PO-Tangguh/TSE/XII/2026/01" maxlength="120" required />
+                        <input type="text" id="mirPoNumber" class="form-control" list="mirPoNumberList" placeholder="PO-Tangguh/TSE/XII/2026/01" maxlength="120" required oninput="renderPoAttachmentsInInput()" />
                         <datalist id="mirPoNumberList"></datalist>
                       </div>
                       <div class="form-group">
@@ -1775,6 +1784,12 @@
                       <div class="form-group">
                         <label class="form-label" for="mirMillCertificate">Mill Certificate</label>
                         <input type="text" id="mirMillCertificate" class="form-control" placeholder="Nomor mill certificate atau -" maxlength="160" />
+                      </div>
+                      <div class="form-group" style="grid-column:1 / -1;">
+                        <label class="form-label" for="mirPoAttachmentFiles">Bukti Nota PO (Foto / PDF)</label>
+                        <input type="file" id="mirPoAttachmentFiles" class="form-control" accept="image/*,.pdf,application/pdf" multiple onchange="renderSelectedPoAttachmentNames()" />
+                        <div id="mirPoAttachmentSelected" class="po-attachment-selected" aria-live="polite">Belum ada file baru dipilih. Maksimal 5 file, 8 MB per file, total 12 MB per penyimpanan.</div>
+                        <div id="mirPoAttachmentCurrent" class="po-attachment-current"></div>
                       </div>
                     </div>
                     <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
@@ -1826,6 +1841,7 @@
                         <th>PO Number</th>
                         <th>Heat No. / Batch No.</th>
                         <th>Mill Certificate</th>
+                        <th>Bukti Nota</th>
                         <th>Qty Diterima</th>
                         <th>Sisa / Lebih</th>
                         <th class="text-center">Aksi</th>
@@ -2603,6 +2619,7 @@
     // Tag registry adalah data cloud baru; tidak disimpan atau dimigrasikan ke localStorage.
     let tagRegistry = [];
     let materialReceivingRecords = [];
+    let poAttachments = [];
     let editingMaterialReceivingId = null;
     let editingMaterialReceiptQtyId = null;
     let mirPage = 1;
@@ -3541,6 +3558,10 @@ Area akan dihapus dari daftar pilihan. Data BOQ (${linkedBoq} item) dan log insp
       editingMaterialReceiptQtyId = null;
       const form = document.getElementById("materialReceivingForm");
       if (form) form.reset();
+      const selectedFiles = document.getElementById("mirPoAttachmentFiles");
+      if (selectedFiles) selectedFiles.value = "";
+      renderSelectedPoAttachmentNames();
+      renderPoAttachmentsInInput();
       document.getElementById("mirFormTitle").textContent = "Input Material dari PO";
       document.getElementById("btnSaveMir").textContent = "Simpan Material";
       document.getElementById("btnCancelMirEdit").style.display = "none";
@@ -3578,11 +3599,93 @@ Area akan dihapus dari daftar pilihan. Data BOQ (${linkedBoq} item) dan log insp
       document.getElementById("mirPoNumber").value = record.poNumber || "";
       document.getElementById("mirHeatBatchNo").value = record.heatBatchNo === "-" ? "" : (record.heatBatchNo || "");
       document.getElementById("mirMillCertificate").value = record.millCertificate === "-" ? "" : (record.millCertificate || "");
+      const attachmentInput = document.getElementById("mirPoAttachmentFiles");
+      if (attachmentInput) attachmentInput.value = "";
+      renderSelectedPoAttachmentNames();
+      renderPoAttachmentsInInput();
       document.getElementById("mirFormTitle").textContent = "Edit Data Material — " + record.poNumber;
       document.getElementById("btnSaveMir").textContent = "Simpan Perubahan";
       document.getElementById("btnCancelMirEdit").style.display = "inline-flex";
       document.getElementById("mirFormFeedback").textContent = "Sedang mengedit " + record.idMir;
       document.getElementById("mirEntryCard").scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+
+    function getPoAttachmentsForNumber(poNumber) {
+      const key = String(poNumber || "").trim().toLowerCase();
+      if (!key) return [];
+      return (Array.isArray(poAttachments) ? poAttachments : []).filter(file => String(file.poNumber || "").trim().toLowerCase() === key);
+    }
+
+    function renderSelectedPoAttachmentNames() {
+      const input = document.getElementById("mirPoAttachmentFiles");
+      const display = document.getElementById("mirPoAttachmentSelected");
+      if (!display) return;
+      const files = Array.from(input && input.files ? input.files : []);
+      if (!files.length) {
+        display.textContent = "Belum ada file baru dipilih. Format JPG, PNG, WEBP, HEIC/HEIF, atau PDF; maksimal 5 file, 8 MB per file, total 12 MB per penyimpanan.";
+        return;
+      }
+      display.textContent = files.map(file => `${file.name} (${(file.size / (1024 * 1024)).toFixed(2)} MB)`).join(" • ");
+    }
+
+    function renderPoAttachmentsInInput() {
+      const container = document.getElementById("mirPoAttachmentCurrent");
+      const poInput = document.getElementById("mirPoNumber");
+      if (!container || !poInput) return;
+      const files = getPoAttachmentsForNumber(poInput.value);
+      if (!files.length) {
+        container.innerHTML = "";
+        return;
+      }
+      container.innerHTML = `<div style="width:100%;font-size:.72rem;color:var(--slate-600);font-weight:700;">Bukti nota yang sudah terdaftar pada PO ini:</div>` + files.map(file => {
+        const url = String(file.fileUrl || "");
+        if (!/^https:\/\/drive\.google\.com\/file\/d\/[a-zA-Z0-9_-]+\/view/.test(url)) return "";
+        const label = file.mimeType === "application/pdf" ? "PDF" : "Foto";
+        return `<a href="${escapeHtmlText(url)}" target="_blank" rel="noopener noreferrer">${label}: ${escapeHtmlText(file.fileName || "Bukti Nota")}</a>`;
+      }).join("");
+    }
+
+    function getPoAttachmentMime(file) {
+      const declaredRaw = String(file && file.type || "").toLowerCase();
+      const declared = declaredRaw === "image/jpg" ? "image/jpeg" : declaredRaw;
+      const supported = ["application/pdf", "image/jpeg", "image/png", "image/webp", "image/heic", "image/heif"];
+      if (supported.includes(declared)) return declared;
+      const name = String(file && file.name || "").toLowerCase();
+      if (name.endsWith(".pdf")) return "application/pdf";
+      if (name.endsWith(".png")) return "image/png";
+      if (name.endsWith(".webp")) return "image/webp";
+      if (name.endsWith(".heic")) return "image/heic";
+      if (name.endsWith(".heif")) return "image/heif";
+      if (name.endsWith(".jpg") || name.endsWith(".jpeg")) return "image/jpeg";
+      return declared;
+    }
+
+    async function readPoAttachmentFiles() {
+      const input = document.getElementById("mirPoAttachmentFiles");
+      const files = Array.from(input && input.files ? input.files : []);
+      if (files.length > 5) throw new Error("Maksimal 5 file bukti nota untuk satu kali penyimpanan.");
+      let totalBytes = 0;
+      files.forEach(file => {
+        const mime = getPoAttachmentMime(file);
+        if (!(mime === "application/pdf" || ["image/jpeg", "image/jpg", "image/png", "image/webp", "image/heic", "image/heif"].includes(mime))) {
+          throw new Error(`Format ${file.name} tidak didukung. Gunakan JPG, PNG, WEBP, HEIC, atau PDF.`);
+        }
+        if (file.size <= 0) throw new Error(`File ${file.name} kosong.`);
+        if (file.size > 8 * 1024 * 1024) throw new Error(`Ukuran ${file.name} melebihi 8 MB.`);
+        totalBytes += file.size;
+      });
+      if (totalBytes > 12 * 1024 * 1024) throw new Error("Total ukuran bukti nota maksimal 12 MB per penyimpanan.");
+      return Promise.all(files.map(file => new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        const mime = getPoAttachmentMime(file);
+        reader.onload = () => {
+          const rawDataUrl = String(reader.result || "");
+          const normalizedDataUrl = rawDataUrl.replace(/^data:[^;]+;/i, `data:${mime};`);
+          resolve({ fileName: file.name, mimeType: mime, size: file.size, dataUrl: normalizedDataUrl });
+        };
+        reader.onerror = () => reject(new Error(`File ${file.name} gagal dibaca oleh browser.`));
+        reader.readAsDataURL(file);
+      })));
     }
 
     async function sendMaterialReceivingAction(action, payload) {
@@ -3613,6 +3716,12 @@ Area akan dihapus dari daftar pilihan. Data BOQ (${linkedBoq} item) dan log insp
         heatBatchNo: document.getElementById("mirHeatBatchNo").value.trim(),
         millCertificate: document.getElementById("mirMillCertificate").value.trim()
       };
+      try {
+        payload.attachments = await readPoAttachmentFiles();
+      } catch (fileError) {
+        alert(fileError.message || "File bukti nota tidak valid.");
+        return;
+      }
       btn.disabled = true;
       const oldText = btn.textContent;
       btn.textContent = "Menyimpan...";
@@ -3621,6 +3730,7 @@ Area akan dihapus dari daftar pilihan. Data BOQ (${linkedBoq} item) dan log insp
         resetMaterialReceivingForm();
         mirPage = 1;
         await syncFromCloud(true);
+        renderPoAttachmentsInInput();
         document.getElementById("mirFormFeedback").textContent = result.message || "Data berhasil disimpan.";
       } catch (error) {
         alert(error.message || "Gagal menyimpan data Material Receiving.");
@@ -3727,6 +3837,25 @@ Area akan dihapus dari daftar pilihan. Data BOQ (${linkedBoq} item) dan log insp
       renderMaterialReceiving();
     }
 
+    function renderPoEvidenceCell(poNumber) {
+      const files = getPoAttachmentsForNumber(poNumber);
+      if (!files.length) return `<span class="pill pill-gray">Belum ada</span>`;
+      const validFiles = files.filter(file => /^https:\/\/drive\.google\.com\/file\/d\/[a-zA-Z0-9_-]+\/view/.test(String(file.fileUrl || "")));
+      if (!validFiles.length) return `<span class="pill pill-gray">Belum ada</span>`;
+      const displayFiles = validFiles.slice(0, 3);
+      return `<div class="mir-evidence-list">${displayFiles.map((file, index) => {
+        const url = escapeHtmlText(file.fileUrl);
+        const name = escapeHtmlText(file.fileName || "Bukti Nota");
+        if (String(file.mimeType || "").toLowerCase().startsWith("image/")) {
+          const thumbUrl = file.fileId ? `https://drive.google.com/thumbnail?id=${encodeURIComponent(file.fileId)}&sz=w160` : "";
+          return thumbUrl
+            ? `<a class="mir-evidence-thumb" href="${url}" target="_blank" rel="noopener noreferrer" title="Buka ${name}"><img src="${thumbUrl}" alt="Bukti nota ${index + 1}" loading="lazy" onerror="this.style.display='none';this.parentElement.textContent='Foto';" /></a>`
+            : `<a class="mir-evidence-pdf" href="${url}" target="_blank" rel="noopener noreferrer">Foto</a>`;
+        }
+        return `<a class="mir-evidence-pdf" href="${url}" target="_blank" rel="noopener noreferrer" title="Buka ${name}">PDF</a>`;
+      }).join("")}${validFiles.length > 3 ? `<span class="mir-evidence-more">+${validFiles.length - 3} lagi</span>` : ""}</div>`;
+    }
+
     function renderMaterialReceiving() {
       const entryCard = document.getElementById("mirEntryCard");
       const inspectorNote = document.getElementById("mirInspectorNote");
@@ -3826,11 +3955,12 @@ Area akan dihapus dari daftar pilihan. Data BOQ (${linkedBoq} item) dan log insp
           <td class="mir-ref">${escapeHtmlText(item.poNumber)}</td>
           <td class="mir-ref">${escapeHtmlText(item.heatBatchNo || "-")}</td>
           <td class="mir-ref">${escapeHtmlText(item.millCertificate || "-")}</td>
+          <td>${renderPoEvidenceCell(item.poNumber)}</td>
           <td>${receivedCell}</td>
           <td>${balanceCell}</td>
           <td><div class="mir-actions">${actions.join("") || "-"}</div></td>
         </tr>`;
-      }).join("") : `<tr><td colspan="9" class="text-center" style="padding:18px;color:var(--slate-500);">${all.length ? "Tidak ada data yang cocok dengan pencarian." : "Belum ada material yang dicatat dari PO. Tambahkan material melalui form di atas."}</td></tr>`;
+      }).join("") : `<tr><td colspan="10" class="text-center" style="padding:18px;color:var(--slate-500);">${all.length ? "Tidak ada data yang cocok dengan pencarian." : "Belum ada material yang dicatat dari PO. Tambahkan material melalui form di atas."}</td></tr>`;
 
       document.getElementById("mirPageInfo").textContent = `Halaman ${mirPage} dari ${pageCount} • Menampilkan ${pageItems.length} dari ${filtered.length} baris material`;
       document.getElementById("btnMirPrev").disabled = mirPage <= 1;
@@ -7353,6 +7483,7 @@ Area akan dihapus dari daftar pilihan. Data BOQ (${linkedBoq} item) dan log insp
           if (data.logs) logs = data.logs.slice().reverse();
           tagRegistry = Array.isArray(data.tagRegistry) ? data.tagRegistry : [];
           materialReceivingRecords = Array.isArray(data.materialReceiving) ? data.materialReceiving : [];
+          poAttachments = Array.isArray(data.poAttachments) ? data.poAttachments : [];
           buildingRenameMap = JSON.parse(localStorage.getItem("tangguh_v2_building_rename_map")) || {};
           const resolveBuildingName = originalName => {
             let resolved = originalName;
