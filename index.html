@@ -1811,7 +1811,7 @@
                   <div class="mir-summary"><div class="mir-summary-label">Penerimaan Lengkap</div><div class="mir-summary-value" id="mirSummaryRej">0</div></div>
                 </div>
                 <div id="mirInspectorNote" class="tag-registry-preview" style="display:none;margin:0 0 12px;">
-                  Pencatatan Qty Diterima dilakukan di daftar ini setelah material tiba. Gunakan tombol Terima hanya untuk pencatatan pertama; setelah berhasil, tombol Terima akan hilang dan digantikan tombol Edit untuk koreksi berikutnya. PM, Site Engineer, Purchasing, serta Teknisi QC berizin dapat mencatat penerimaan. Perubahan data pesanan hanya dilakukan melalui submenu Input PO.
+                  Pencatatan Qty Diterima dilakukan di daftar ini setelah material tiba. Klik Terima untuk membuka kolom input dan wajib mengisi jumlah yang benar-benar diterima (lebih dari 0); jika material belum datang, jangan klik Terima. Setelah tersimpan, tombol Terima hilang dan koreksi berikutnya hanya melalui Edit Qty. PM, Site Engineer, Purchasing, serta Teknisi QC berizin dapat mencatat penerimaan. Perubahan data pesanan hanya dilakukan melalui submenu Input PO.
                 </div>
                 <div class="mir-toolbar">
                   <input type="search" id="mirSearch" class="form-control" placeholder="Cari deskripsi material, PO Number, Heat/Batch, atau Mill Certificate..." oninput="mirPage=1;renderMaterialReceiving();" autocomplete="off" />
@@ -3673,13 +3673,17 @@ Area akan dihapus dari daftar pilihan. Data BOQ (${linkedBoq} item) dan log insp
       const qtyInput = document.getElementById("mirReceived_" + idMir);
       const qtyRaw = String(qtyInput?.value ?? "").trim();
       if (qtyRaw === "") {
-        alert("Qty Diterima wajib diisi. Masukkan 0 apabila belum ada material yang datang.");
+        alert(receipt.received === null
+          ? "Jumlah Qty yang diterima wajib diisi sebelum menyimpan penerimaan."
+          : "Qty Diterima wajib diisi. Masukkan 0 hanya jika koreksi memang menyatakan tidak ada material diterima.");
         qtyInput?.focus();
         return;
       }
       const qtyReceived = Number(qtyRaw);
-      if (!Number.isFinite(qtyReceived) || qtyReceived < 0) {
-        alert("Qty Diterima harus berupa angka 0 atau lebih.");
+      if (!Number.isFinite(qtyReceived) || qtyReceived < 0 || (receipt.received === null && qtyReceived <= 0)) {
+        alert(receipt.received === null
+          ? "Qty Diterima pertama kali harus lebih besar dari 0. Jika material belum datang, jangan tekan Terima dahulu."
+          : "Qty Diterima harus berupa angka 0 atau lebih.");
         qtyInput?.focus();
         return;
       }
@@ -3787,7 +3791,7 @@ Area akan dihapus dari daftar pilihan. Data BOQ (${linkedBoq} item) dan log insp
         // Pencatatan Qty Diterima selalu dilakukan dari daftar MIR untuk seluruh role berwenang.
         // Form Input PO menjadi satu-satunya tempat untuk mengubah metadata pesanan.
         if (canEnterReceivedQty && isEditingQty) {
-          receivedCell = `<div class="mir-qty-edit"><input id="mirReceived_${escapeHtmlText(item.idMir)}" class="form-control mir-qty-input" type="number" min="0" step="any" value="${hasSavedQty ? receipt.received : ""}" placeholder="Isi qty" aria-label="Qty diterima ${escapeHtmlText(item.description)}" /><span>${escapeHtmlText(item.unit)}</span></div>`;
+          receivedCell = `<div class="mir-qty-edit"><input id="mirReceived_${escapeHtmlText(item.idMir)}" class="form-control mir-qty-input" type="number" min="${hasSavedQty ? "0" : "0.01"}" step="any" ${hasSavedQty ? "" : "required"} value="${hasSavedQty ? receipt.received : ""}" placeholder="${hasSavedQty ? "Koreksi qty" : "Wajib isi qty"}" aria-label="Qty diterima ${escapeHtmlText(item.description)}" /><span>${escapeHtmlText(item.unit)}</span></div>`;
         } else if (!hasSavedQty) {
           receivedCell = `<span class="pill pill-gray">Belum dicatat</span>`;
         } else {
@@ -3810,8 +3814,8 @@ Area akan dihapus dari daftar pilihan. Data BOQ (${linkedBoq} item) dan log insp
           } else {
             // Aksi Terima hanya tampil sebelum Qty Diterima pernah disimpan.
             // Sesudah penyimpanan pertama, hanya tombol Edit yang dipakai untuk koreksi.
-            const receiptActionLabel = hasSavedQty ? "Edit" : "Terima";
-            actions.push(`<button type="button" class="btn ${hasSavedQty ? "btn-light" : "btn-primary"} btn-sm" onclick="beginEditMaterialReceiptQty('${escapeHtmlText(item.idMir)}')">${receiptActionLabel}</button>`);
+            const receiptActionLabel = hasSavedQty ? "Edit Qty" : "Terima";
+            actions.push(`<button type="button" class="btn ${hasSavedQty ? "btn-light" : "btn-success"} btn-sm" title="${hasSavedQty ? "Koreksi Qty Diterima" : "Buka form untuk mencatat jumlah material yang diterima"}" onclick="beginEditMaterialReceiptQty('${escapeHtmlText(item.idMir)}')">${receiptActionLabel}</button>`);
           }
         }
 
