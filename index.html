@@ -1764,10 +1764,6 @@
                         <label class="form-label" for="mirMillCertificate">Mill Certificate</label>
                         <input type="text" id="mirMillCertificate" class="form-control" placeholder="Nomor mill certificate atau -" maxlength="160" />
                       </div>
-                      <div class="form-group">
-                        <label class="form-label" for="mirQtyReceived">Qty Diterima (opsional)</label>
-                        <input type="number" id="mirQtyReceived" class="form-control" min="0" step="any" placeholder="Kosongkan jika belum ada penerimaan" />
-                      </div>
                     </div>
                     <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
                       <button type="submit" class="btn btn-primary" id="btnSaveMir">Simpan Material ke PO</button>
@@ -1777,7 +1773,7 @@
                     </div>
                   </form>
                   <div class="tag-registry-preview" style="margin-top:12px;">
-                    Setiap jenis material dicatat sebagai satu baris pada PO. Qty Diterima boleh diisi saat input jika sudah diketahui, atau dikoreksi kemudian melalui tombol Edit pada daftar penerimaan.
+                    Setiap jenis material dicatat sebagai satu baris pada PO. Jumlah fisik yang datang hanya dicatat melalui kolom Qty Diterima pada menu Daftar Material Inspection Receiving setelah material diterima.
                   </div>
                 </div>
                 <div id="mirInputPermissionNote" class="tag-registry-preview" style="display:none;">
@@ -1803,7 +1799,7 @@
                   <div class="mir-summary"><div class="mir-summary-label">Penerimaan Lengkap</div><div class="mir-summary-value" id="mirSummaryRej">0</div></div>
                 </div>
                 <div id="mirInspectorNote" class="tag-registry-preview" style="display:none;margin:0 0 12px;">
-                  Tekan Edit pada baris untuk melakukan pengubahan sesuai hak akses. PM, Site Engineer, dan Purchasing dapat mengubah data PO serta Qty Diterima melalui satu form; Teknisi QC berizin dapat mengubah Qty Diterima. Jika PO 50 dan baru datang 40, isi 40 sehingga Sisa PO tampil 10.
+                  Pencatatan Qty Diterima dilakukan di daftar ini setelah material tiba. Gunakan Isi Qty untuk pencatatan pertama dan Edit Qty untuk koreksi berikutnya. PM, Site Engineer, Purchasing, serta Teknisi QC berizin dapat mencatat penerimaan; Edit PO digunakan terpisah untuk memperbaiki data pesanan.
                 </div>
                 <div class="mir-toolbar">
                   <input type="search" id="mirSearch" class="form-control" placeholder="Cari deskripsi material, PO Number, Heat/Batch, atau Mill Certificate..." oninput="mirPage=1;renderMaterialReceiving();" autocomplete="off" />
@@ -3544,7 +3540,8 @@ Area akan dihapus dari daftar pilihan. Data BOQ (${linkedBoq} item) dan log insp
       if (activeMenu !== "poInput") switchMenu("poInput");
       const record = materialReceivingRecords.find(item => item.idMir === idMir);
       if (!record) return;
-      // Satu form Edit mencakup seluruh field PO dan Qty Diterima.
+      // Form Edit PO hanya mengubah metadata pesanan.
+      // Qty Diterima dicatat terpisah melalui Daftar Material Inspection Receiving.
       // Otorisasi backend tetap membatasi akses Edit PO ke PM, Site Engineer, dan Purchasing.
       editingMaterialReceiptQtyId = null;
       editingMaterialReceivingId = idMir;
@@ -3554,7 +3551,6 @@ Area akan dihapus dari daftar pilihan. Data BOQ (${linkedBoq} item) dan log insp
       document.getElementById("mirPoNumber").value = record.poNumber || "";
       document.getElementById("mirHeatBatchNo").value = record.heatBatchNo === "-" ? "" : (record.heatBatchNo || "");
       document.getElementById("mirMillCertificate").value = record.millCertificate === "-" ? "" : (record.millCertificate || "");
-      document.getElementById("mirQtyReceived").value = record.qtyReceived === null || record.qtyReceived === undefined ? "" : record.qtyReceived;
       document.getElementById("mirFormTitle").textContent = "Edit Data Material — " + record.poNumber;
       document.getElementById("btnSaveMir").textContent = "Simpan Perubahan";
       document.getElementById("btnCancelMirEdit").style.display = "inline-flex";
@@ -3588,8 +3584,7 @@ Area akan dihapus dari daftar pilihan. Data BOQ (${linkedBoq} item) dan log insp
         unit: document.getElementById("mirUnit").value.trim(),
         poNumber: document.getElementById("mirPoNumber").value.trim(),
         heatBatchNo: document.getElementById("mirHeatBatchNo").value.trim(),
-        millCertificate: document.getElementById("mirMillCertificate").value.trim(),
-        qtyReceived: document.getElementById("mirQtyReceived").value.trim()
+        millCertificate: document.getElementById("mirMillCertificate").value.trim()
       };
       btn.disabled = true;
       const oldText = btn.textContent;
@@ -3749,9 +3744,9 @@ Area akan dihapus dari daftar pilihan. Data BOQ (${linkedBoq} item) dan log insp
         const legacyInspectionLocked = item.visualCheck !== "Pending" || item.result !== "Pending";
 
         let receivedCell;
-        // Pengeditan penuh oleh PM/SE/Purchasing dilakukan melalui satu form Edit PO.
-        // Teknisi QC yang hanya memiliki izin Qty dapat mengedit inline setelah menekan Edit.
-        if (canEnterReceivedQty && !isManagerOrPurchasing && isEditingQty) {
+        // Pencatatan Qty Diterima selalu dilakukan dari daftar MIR untuk seluruh role berwenang.
+        // Form Input PO hanya menyimpan data pesanan; metadata PO diedit melalui tombol Edit PO.
+        if (canEnterReceivedQty && isEditingQty) {
           receivedCell = `<div class="mir-qty-edit"><input id="mirReceived_${escapeHtmlText(item.idMir)}" class="form-control mir-qty-input" type="number" min="0" step="any" value="${hasSavedQty ? receipt.received : ""}" placeholder="Isi qty" aria-label="Qty diterima ${escapeHtmlText(item.description)}" /><span>${escapeHtmlText(item.unit)}</span></div>`;
         } else if (!hasSavedQty) {
           receivedCell = `<span class="pill pill-gray">Belum dicatat</span>`;
@@ -3765,14 +3760,16 @@ Area akan dihapus dari daftar pilihan. Data BOQ (${linkedBoq} item) dan log insp
 
         const actions = [];
         if (isManagerOrPurchasing) {
-          actions.push(`<button type="button" class="btn btn-light btn-sm" onclick="openEditMaterialReceiving('${escapeHtmlText(item.idMir)}')">Edit</button>`);
+          actions.push(`<button type="button" class="btn btn-light btn-sm" onclick="openEditMaterialReceiving('${escapeHtmlText(item.idMir)}')">Edit PO</button>`);
           actions.push(`<button type="button" class="btn btn-danger btn-sm" onclick="deleteMaterialReceiving('${escapeHtmlText(item.idMir)}')">Hapus</button>`);
-        } else if (canEnterReceivedQty) {
+        }
+        if (canEnterReceivedQty) {
           if (isEditingQty) {
             actions.push(`<button type="button" class="btn btn-primary btn-sm" onclick="saveMaterialReceivingQty('${escapeHtmlText(item.idMir)}')">Simpan</button>`);
             actions.push(`<button type="button" class="btn btn-light btn-sm" onclick="cancelEditMaterialReceiptQty('${escapeHtmlText(item.idMir)}')">Batal</button>`);
           } else {
-            actions.push(`<button type="button" class="btn btn-light btn-sm" onclick="beginEditMaterialReceiptQty('${escapeHtmlText(item.idMir)}')">Edit</button>`);
+            const receiptActionLabel = hasSavedQty ? "Edit Qty" : "Isi Qty";
+            actions.push(`<button type="button" class="btn btn-light btn-sm" onclick="beginEditMaterialReceiptQty('${escapeHtmlText(item.idMir)}')">${receiptActionLabel}</button>`);
           }
         }
 
