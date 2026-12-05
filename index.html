@@ -6038,7 +6038,10 @@ Area akan dihapus dari daftar pilihan. Data BOQ (${linkedBoq} item) dan log insp
                 <td class="text-center log-action-cell">
                   <div class="log-action-buttons">
                     <button class="btn btn-light btn-sm" onclick="openInspectionEditModal('${l.idLog}')">Edit Input</button>
-                    <button class="btn ${l.statusApproval === 'Approved' ? 'btn-light' : 'btn-success'} btn-sm" onclick="openApproveModal('${l.idLog}')">${l.statusApproval === 'Approved' ? 'Ubah Approval' : 'Approve'}</button>
+                    ${l.statusApproval === 'Approved'
+                      ? `<button class="btn btn-light btn-sm" onclick="openApproveModal('${l.idLog}')">Ubah Approval</button>`
+                      : `<button class="btn btn-success btn-sm" onclick="approveInspectionDirect('${l.idLog}', this)">Approve</button>
+                         <button class="btn btn-warning btn-sm" onclick="openReworkApprovalModal('${l.idLog}')">Rework</button>`}
                     <button class="btn btn-danger btn-sm" onclick="deleteInspectionLog('${l.idLog}')">Hapus</button>
                   </div>
                 </td>
@@ -6316,7 +6319,82 @@ Area akan dihapus dari daftar pilihan. Data BOQ (${linkedBoq} item) dan log insp
       renderSidebarNav();
     }
 
-    // Approval Modal
+    // Approval langsung: tombol Approve mengirim keputusan ke server tanpa modal verifikasi.
+    async function approveInspectionDirect(idLog, button) {
+      if (!isManagerRole()) {
+        alert("Akses ditolak. Approval hanya tersedia untuk PM / Site Engineer.");
+        return;
+      }
+      const log = logs.find(l => l.idLog === idLog);
+      if (!log) {
+        alert("Log inspeksi tidak ditemukan. Silakan refresh data.");
+        return;
+      }
+      if (log.statusApproval === "Approved") return;
+      if (!apiUrl || !apiUrl.startsWith("http") || !currentSessionToken) {
+        alert("Koneksi server atau sesi login belum tersedia. Approval belum disimpan.");
+        return;
+      }
+
+      const originalText = button ? button.textContent : "Approve";
+      if (button) {
+        button.disabled = true;
+        button.textContent = "Memproses...";
+      }
+
+      try {
+        const res = await fetch(apiUrl, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({
+            sessionToken: currentSessionToken,
+            action: "approveLog",
+            idLog,
+            statusApproval: "Approved",
+            approverName: currentUser.nama
+          })
+        });
+        const data = await res.json();
+        if (!data || data.status !== "success") {
+          throw new Error(data && data.message ? data.message : "Server tidak mengonfirmasi penyimpanan approval.");
+        }
+
+        const idx = logs.findIndex(l => l.idLog === idLog);
+        if (idx > -1) {
+          const now = new Date();
+          const pad = n => String(n).padStart(2, "0");
+          const nowStr = `${now.getFullYear()}-${pad(now.getMonth()+1)}-${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}`;
+          logs[idx].statusApproval = "Approved";
+          logs[idx].statusQc = "OK";
+          logs[idx].approvedBy = `${currentUser.nama} (${nowStr})`;
+          if (!logs[idx].statusTracking || logs[idx].statusTracking === "Belum Siap") {
+            logs[idx].statusTracking = "Siap Kirim";
+          }
+        }
+
+        saveLocalAll();
+        renderInspectionTables();
+        renderSidebarNav();
+      } catch (err) {
+        if (button) {
+          button.disabled = false;
+          button.textContent = originalText;
+        }
+        alert("Approval belum berhasil disimpan: " + (err && err.message ? err.message : String(err)));
+      }
+    }
+
+    function openReworkApprovalModal(idLog) {
+      openApproveModal(idLog);
+      const decision = document.getElementById("appDecision");
+      if (decision) decision.value = "Rework";
+      const title = document.querySelector("#approveModal .modal-title");
+      if (title) title.textContent = "Kembalikan Inspeksi ke Rework";
+      const confirmButton = document.getElementById("btnConfirmApp");
+      if (confirmButton) confirmButton.textContent = "Konfirmasi Rework";
+    }
+
+    // Modal hanya dipakai untuk perubahan keputusan ke Rework / perubahan approval yang sudah ada.
     function openApproveModal(idLog) {
       const log = logs.find(l => l.idLog === idLog);
       if (!log) return;
@@ -6329,6 +6407,11 @@ Area akan dihapus dari daftar pilihan. Data BOQ (${linkedBoq} item) dan log insp
         <div><strong>Qty:</strong> ${Number(log.qty) || 0} unit</div>
       `;
       document.getElementById("appUserLabel").textContent = currentUser.nama;
+      const title = document.querySelector("#approveModal .modal-title");
+      if (title) title.textContent = "Verifikasi & Approval Inspeksi";
+      const confirmButton = document.getElementById("btnConfirmApp");
+      if (confirmButton) confirmButton.textContent = "Konfirmasi Keputusan";
+      document.getElementById("appDecision").value = "Approved";
       document.getElementById("approveModal").classList.add("show");
     }
 
