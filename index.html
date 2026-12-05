@@ -5999,8 +5999,6 @@ Area akan dihapus dari daftar pilihan. Data BOQ (${linkedBoq} item) dan log insp
           <th>Nomor Unit</th>
           <th>Qty</th>
           <th>Status QC</th>
-          <th>Catatan Inspeksi</th>
-          <th>Catatan Perbaikan</th>
           <th>Welder</th>
           <th>Petugas Input</th>
           <th>Waktu Input</th>
@@ -6022,7 +6020,7 @@ Area akan dihapus dari daftar pilihan. Data BOQ (${linkedBoq} item) dan log insp
       const approvalPageRows = filtered.slice(approvalStartIndex, approvalStartIndex + APPROVAL_PAGE_SIZE);
 
       document.getElementById("logJakartaBody").innerHTML = approvalPageRows.length === 0
-        ? `<tr><td colspan="${isMgr ? 17 : 16}" class="text-center" style="color:var(--slate-500); padding:16px;">Belum ada data log inspeksi pada filter ini.</td></tr>`
+        ? `<tr><td colspan="${isMgr ? 15 : 14}" class="text-center" style="color:var(--slate-500); padding:16px;">Belum ada data log inspeksi pada filter ini.</td></tr>`
         : approvalPageRows.map(l => {
           let qcPill = l.statusQc === "Rework" ? "pill-red" : (l.statusQc === "OK" ? "pill-green" : "pill-gray");
           let appPill = "pill-amber";
@@ -6040,8 +6038,6 @@ Area akan dihapus dari daftar pilihan. Data BOQ (${linkedBoq} item) dan log insp
               <td>${l.unitList || "-"}</td>
               <td class="text-right">${Number(l.qty) || 0}</td>
               <td><span class="pill ${qcPill}">${l.statusQc || "-"}</span></td>
-              <td>${l.catatanInspeksi || "-"}</td>
-              <td>${l.catatanRepair || "-"}</td>
               <td>${l.welder || "-"}</td>
               <td>${inputAudit.name}</td>
               <td>${inputAudit.timestamp}</td>
@@ -7455,25 +7451,6 @@ Area akan dihapus dari daftar pilihan. Data BOQ (${linkedBoq} item) dan log insp
           `;
         }).join("");
 
-      const bundleRows = sLogs.length === 0
-        ? `<tr><td colspan="13" style="text-align:center; color:#64748b; padding:10px;">Tidak ada rincian Kode Tag Fisik untuk status yang dipilih.</td></tr>`
-        : sLogs.map((l, idx) => `
-          <tr>
-            <td style="text-align:center;">${idx + 1}</td>
-            <td><strong>${l.tagBundel}</strong></td>
-            <td>${l.bangunan || "-"}</td>
-            <td>${l.kodeItem || "-"}</td>
-            <td>${l.namaItem || "-"}</td>
-            <td>${l.unitList || "-"}</td>
-            <td style="text-align:right;">${Number(l.qty) || 0}</td>
-            <td style="text-align:right;">${formatWeightPlain(getBundleWeightKg(l))}</td>
-            <td>${l.statusQc || "-"}</td>
-            <td>${l.statusApproval || "-"}</td>
-            <td>${l.statusTracking || "-"}</td>
-            <td>${l.noKontainer || "-"}</td>
-            <td>${l.kondisiPapua || "-"}</td>
-          </tr>
-        `).join("");
 
       return `
         <div class="p-head">
@@ -7508,27 +7485,6 @@ Area akan dihapus dari daftar pilihan. Data BOQ (${linkedBoq} item) dan log insp
           </tfoot>
         </table>
 
-        <div class="p-sec-title">2. Rincian Kode Tag Fisik, Unit, Approval &amp; Tracking Pengiriman</div>
-        <table class="p-table">
-          <thead>
-            <tr>
-              <th style="width:28px; text-align:center;">No</th>
-              <th>Kode Tag Fisik</th>
-              <th>Bangunan</th>
-              <th>Kode Item</th>
-              <th>Nama Item</th>
-              <th>Nomor Unit</th>
-              <th>Qty</th>
-              <th>Berat Total</th>
-              <th>Status QC</th>
-              <th>Status Approval</th>
-              <th>Status Tracking</th>
-              <th>No. Kontainer</th>
-              <th>Kondisi QC Papua</th>
-            </tr>
-          </thead>
-          <tbody>${bundleRows}</tbody>
-        </table>
 
         <table class="p-sign-table">
           <tr>
