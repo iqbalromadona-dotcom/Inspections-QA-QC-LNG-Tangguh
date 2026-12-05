@@ -2085,7 +2085,7 @@
                     <div class="card-title" id="logCardTitle">Log Inspeksi Harian &amp; Approval Atasan (Jakarta)</div>
                     <div class="card-sub" id="logCardSub">Satu Kode Tag Fisik mewakili satu kelompok unit. Setiap nomor unit tetap tersimpan terpisah untuk perhitungan qty.</div>
                   </div>
-                  <select id="filterLogApproval" class="form-control" style="width:auto; padding:5px 10px; font-size:0.78rem;" onchange="renderInspectionTables()">
+                  <select id="filterLogApproval" class="form-control" style="width:auto; padding:5px 10px; font-size:0.78rem;" onchange="handleApprovalFilterChange()">
                     <option value="ALL">Semua Status Approval</option>
                     <option value="Menunggu Approval">Menunggu Approval</option>
                     <option value="Approved">Sudah Approved</option>
@@ -2098,6 +2098,7 @@
                     <tbody id="logJakartaBody"></tbody>
                   </table>
                 </div>
+                <div class="pagination-bar" id="approvalPagination"></div>
               </div>
             </div>
           </section>
@@ -2623,6 +2624,8 @@
     let editingMaterialReceivingId = null;
     let editingMaterialReceiptQtyId = null;
     let mirPage = 1;
+    let approvalPage = 1;
+    const APPROVAL_PAGE_SIZE = 25;
     let purchaseOrderExpanded = true;
     let selectedPurchaseOrderForPdf = "";
     let editingTagRegistrationCode = null;
@@ -5948,6 +5951,16 @@ Area akan dihapus dari daftar pilihan. Data BOQ (${linkedBoq} item) dan log insp
       };
     }
 
+    function changeApprovalPage(delta) {
+      approvalPage += Number(delta) || 0;
+      renderInspectionTables();
+    }
+
+    function handleApprovalFilterChange() {
+      approvalPage = 1;
+      renderInspectionTables();
+    }
+
     function renderInspectionTables() {
       const sLogs = getScopedLogs();
       const isMgr = isManagerRole();
@@ -6001,10 +6014,16 @@ Area akan dihapus dari daftar pilihan. Data BOQ (${linkedBoq} item) dan log insp
 
       const filterApp = document.getElementById("filterLogApproval").value;
       const filtered = sLogs.filter(l => filterApp === "ALL" || l.statusApproval === filterApp);
+      const totalApprovalItems = filtered.length;
+      const totalApprovalPages = Math.max(1, Math.ceil(totalApprovalItems / APPROVAL_PAGE_SIZE));
+      if (approvalPage > totalApprovalPages) approvalPage = totalApprovalPages;
+      if (approvalPage < 1) approvalPage = 1;
+      const approvalStartIndex = (approvalPage - 1) * APPROVAL_PAGE_SIZE;
+      const approvalPageRows = filtered.slice(approvalStartIndex, approvalStartIndex + APPROVAL_PAGE_SIZE);
 
-      document.getElementById("logJakartaBody").innerHTML = filtered.length === 0
+      document.getElementById("logJakartaBody").innerHTML = approvalPageRows.length === 0
         ? `<tr><td colspan="${isMgr ? 17 : 16}" class="text-center" style="color:var(--slate-500); padding:16px;">Belum ada data log inspeksi pada filter ini.</td></tr>`
-        : filtered.map(l => {
+        : approvalPageRows.map(l => {
           let qcPill = l.statusQc === "Rework" ? "pill-red" : (l.statusQc === "OK" ? "pill-green" : "pill-gray");
           let appPill = "pill-amber";
           if (l.statusApproval === "Approved") appPill = "pill-green";
@@ -6049,6 +6068,20 @@ Area akan dihapus dari daftar pilihan. Data BOQ (${linkedBoq} item) dan log insp
             </tr>
           `;
         }).join("");
+
+      const approvalPagination = document.getElementById("approvalPagination");
+      if (approvalPagination) {
+        const showFrom = totalApprovalItems === 0 ? 0 : approvalStartIndex + 1;
+        const showTo = Math.min(totalApprovalItems, approvalStartIndex + APPROVAL_PAGE_SIZE);
+        approvalPagination.innerHTML = `
+          <div>Menampilkan <strong>${showFrom}–${showTo}</strong> dari <strong>${totalApprovalItems}</strong> baris approval (maks. 25 per halaman)</div>
+          <div style="display:flex;align-items:center;gap:8px;">
+            <button type="button" class="btn btn-light btn-sm" ${approvalPage <= 1 ? "disabled" : ""} onclick="changeApprovalPage(-1)">&larr; Prev</button>
+            <span>Halaman <strong>${approvalPage}</strong> / ${totalApprovalPages}</span>
+            <button type="button" class="btn btn-primary btn-sm" ${approvalPage >= totalApprovalPages ? "disabled" : ""} onclick="changeApprovalPage(1)">Next &rarr;</button>
+          </div>
+        `;
+      }
     }
 
     // Edit Input Inspeksi / Tag Bundle
