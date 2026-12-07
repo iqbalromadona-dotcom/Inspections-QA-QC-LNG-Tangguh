@@ -5928,7 +5928,7 @@ Area akan dihapus dari daftar pilihan. Data BOQ (${linkedBoq} item) dan log insp
         const prev = document.getElementById("inspPhotoPreview");
         prev.src = ""; prev.style.display = "none";
 
-        alert(`Berhasil tersimpan ke Google Sheets. Kode Tag Fisik: ${tagBundel} (${unitsArr.length} unit)`);
+        // Successful inspection saves run silently; validation and error alerts remain active.
         onInspItemChange();
         if (!isTechnicianRole()) renderInspectionTables();
         renderSidebarNav();
