@@ -4605,17 +4605,58 @@ Area akan dihapus dari daftar pilihan. Data BOQ (${linkedBoq} item) dan log insp
       const purchasingNotice = document.getElementById("purchasingInspectionReadOnlyNote");
       if (purchasingNotice) purchasingNotice.style.display = isPurchasingRole() ? "block" : "none";
 
-      if (canInput) {
-        populateBuildingSelect("fInspBangunan", activeBuilding !== "Gabungan" ? activeBuilding : buildingList[0].name);
-        const bSel = document.getElementById("fInspBangunan");
-        if (activeBuilding !== "Gabungan") {
-          bSel.value = activeBuilding;
-          bSel.disabled = true;
-        } else {
-          bSel.disabled = false;
-        }
-        onInspBuildingChange();
+      if (!canInput) return;
+
+      const bSel = document.getElementById("fInspBangunan");
+      const kSel = document.getElementById("fInspKode");
+      const previousBuilding = bSel ? bSel.value : "";
+      const previousKode = kSel ? kSel.value : "";
+      const keepPreviousBuilding = !!previousBuilding &&
+        buildingList.some(b => b.name === previousBuilding) &&
+        (activeBuilding === "Gabungan" || previousBuilding === activeBuilding);
+      const targetBuilding = keepPreviousBuilding
+        ? previousBuilding
+        : (activeBuilding !== "Gabungan" ? activeBuilding : (buildingList[0] ? buildingList[0].name : ""));
+
+      populateBuildingSelect("fInspBangunan", targetBuilding);
+      if (bSel) bSel.disabled = activeBuilding !== "Gabungan";
+
+      const items = boqItems.filter(item => item.bangunan === targetBuilding);
+      const previousItemStillExists = keepPreviousBuilding && previousKode &&
+        items.some(item => item.kodeItem === previousKode);
+
+      if (previousItemStillExists) {
+        // Rebuild options from the newest BOQ data while retaining the user's current item.
+        kSel.innerHTML = `<option value="">-- Pilih Kode Item BOQ --</option>` +
+          items.map(item => `<option value="${escapeHtmlText(item.kodeItem)}">${escapeHtmlText(item.kodeItem)} — ${escapeHtmlText(item.namaItem || item.kodeItem)} (Target: ${item.target} ${escapeHtmlText(item.satuan || "")})</option>`).join("");
+        kSel.value = previousKode;
+
+        // Refresh reference/availability without clearing the form, selected area/item,
+        // unit selections, notes, or a photo while the user is working.
+        const item = items.find(entry => entry.kodeItem === previousKode);
+        const dependent = document.getElementById("inspectionItemDependentFields");
+        const notice = document.getElementById("inspectionNoBoqNotice");
+        if (dependent) dependent.style.display = "block";
+        if (notice) notice.style.display = "none";
+
+        const welderWrap = document.getElementById("welderSelectWrap");
+        const welderSelect = document.getElementById("fInspWelder");
+        const currentWelder = welderSelect ? welderSelect.value : "";
+        const needsWelder = item.prosesWelder === true;
+        if (welderWrap) welderWrap.style.display = needsWelder ? "block" : "none";
+        if (needsWelder) populateWelderDropdown("fInspWelder", currentWelder);
+
+        setInspectionReferenceImage(item);
+        document.getElementById("inspRefTitle").textContent = `${item.kodeItem} — ${item.namaItem || item.kodeItem}`;
+        const warnaLabel = item.warna || "Belum Ditentukan / Tanpa Warna";
+        document.getElementById("inspRefMeta").textContent = `Bangunan: ${item.bangunan} | Dimensi: ${item.dimensi || "Belum diisi"} | Warna Modul: ${warnaLabel} | Target BOQ: ${item.target} ${item.satuan}`;
+        document.getElementById("inspRefNote").textContent = item.catatanStandar || "Periksa dimensi, kelurusan, las, lubang baut & label.";
+        renderUnitDropdownList();
+        return;
       }
+
+      // First visit, changed building, or BOQ item removed: initialise normally.
+      onInspBuildingChange();
     }
 
     function clearInspectionItemSelection(message) {
