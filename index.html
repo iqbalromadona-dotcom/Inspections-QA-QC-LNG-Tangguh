@@ -1315,6 +1315,13 @@
       .card::after, .kpi-card::after, .modal::after { animation: none; opacity: .48; filter:none; }
     }
 
+
+    /* Pusatkan semua nilai pada kolom Kode Item secara konsisten di seluruh tabel aplikasi. */
+    th.kode-item-center, td.kode-item-center {
+      text-align: center !important;
+      vertical-align: middle !important;
+    }
+
   </style>
 </head>
 <body>
@@ -7547,11 +7554,15 @@ Area akan dihapus dari daftar pilihan. Data BOQ (${linkedBoq} item) dan log insp
     }
 
     function renderBoqPdfPreview() {
-      document.getElementById("boqReportPreviewContainer").innerHTML = buildBoqReportHtml();
+      const preview = document.getElementById("boqReportPreviewContainer");
+      preview.innerHTML = buildBoqReportHtml();
+      centerKodeItemColumns(preview);
     }
 
     function printBoqPdf() {
-      document.getElementById("printOnlyArea").innerHTML = buildBoqReportHtml();
+      const printArea = document.getElementById("printOnlyArea");
+      printArea.innerHTML = buildBoqReportHtml();
+      centerKodeItemColumns(printArea);
       window.print();
     }
 
@@ -7640,6 +7651,79 @@ Area akan dihapus dari daftar pilihan. Data BOQ (${linkedBoq} item) dan log insp
     function closeModal(id) {
       document.getElementById(id).classList.remove("show");
     }
+
+
+    // ==================== GLOBAL TABLE ALIGNMENT: KODE ITEM ====================
+    // Menjaga nilai Kode Item tepat di tengah kolomnya pada seluruh tabel,
+    // termasuk tabel yang dirender ulang secara dinamis dan area cetak PDF.
+    function centerKodeItemColumns(rootNode) {
+      const scope = rootNode && typeof rootNode.querySelectorAll === "function" ? rootNode : document;
+      const tables = [];
+      if (scope.nodeType === 1 && scope.tagName === "TABLE") tables.push(scope);
+      if (scope.querySelectorAll) tables.push(...scope.querySelectorAll("table"));
+
+      tables.forEach(table => {
+        const headerRows = table.tHead
+          ? Array.from(table.tHead.rows)
+          : Array.from(table.querySelectorAll("tr")).filter(row => Array.from(row.cells || []).some(cell => cell.tagName === "TH"));
+        let targetLogicalColumn = -1;
+        let matchedHeader = null;
+
+        for (const headerRow of headerRows) {
+          let logicalColumn = 0;
+          for (const cell of Array.from(headerRow.cells || [])) {
+            const label = String(cell.textContent || "").replace(/\s+/g, " ").trim().toLowerCase();
+            if (/^kode\s+item(?:\s+boq)?(?:\s*\(boq\))?$/.test(label)) {
+              targetLogicalColumn = logicalColumn;
+              matchedHeader = cell;
+              break;
+            }
+            logicalColumn += Math.max(1, Number(cell.colSpan) || 1);
+          }
+          if (targetLogicalColumn >= 0) break;
+        }
+
+        if (targetLogicalColumn < 0 || !matchedHeader) return;
+        matchedHeader.classList.add("kode-item-center");
+
+        const bodyRows = [];
+        Array.from(table.tBodies || []).forEach(body => bodyRows.push(...Array.from(body.rows)));
+        if (table.tFoot) bodyRows.push(...Array.from(table.tFoot.rows));
+
+        bodyRows.forEach(row => {
+          let logicalColumn = 0;
+          for (const cell of Array.from(row.cells || [])) {
+            const span = Math.max(1, Number(cell.colSpan) || 1);
+            if (targetLogicalColumn >= logicalColumn && targetLogicalColumn < logicalColumn + span) {
+              // Lewati baris pesan kosong/footer gabungan agar tidak memusatkan satu sel penuh.
+              if (span === 1) cell.classList.add("kode-item-center");
+              break;
+            }
+            logicalColumn += span;
+          }
+        });
+      });
+    }
+
+    let kodeItemAlignmentScheduled = false;
+    function scheduleKodeItemColumnAlignment() {
+      if (kodeItemAlignmentScheduled) return;
+      kodeItemAlignmentScheduled = true;
+      const apply = () => {
+        kodeItemAlignmentScheduled = false;
+        centerKodeItemColumns(document);
+      };
+      if (typeof window.requestAnimationFrame === "function") window.requestAnimationFrame(apply);
+      else setTimeout(apply, 30);
+    }
+
+    // Terapkan segera, lalu ulangi setiap kali tabel atau baris tabel berubah.
+    scheduleKodeItemColumnAlignment();
+    if (typeof MutationObserver !== "undefined" && document.body) {
+      const kodeItemTableObserver = new MutationObserver(scheduleKodeItemColumnAlignment);
+      kodeItemTableObserver.observe(document.body, { childList: true, subtree: true });
+    }
+
   </script>
 </body>
 </html>
