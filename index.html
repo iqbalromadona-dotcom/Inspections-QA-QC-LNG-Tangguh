@@ -996,6 +996,11 @@
       width: 100%; max-height: 280px; object-fit: contain; border-radius: 8px;
       border: 1px solid var(--border); display: none; margin: 8px auto;
     }
+    .insp-photo-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .insp-photo-slot { min-width: 0; }
+    .insp-photo-slot .cam-box { height: 100%; padding: 10px; }
+    .insp-photo-slot .cam-preview { max-height: 210px; }
+    @media (max-width: 720px) { .insp-photo-pair { grid-template-columns: 1fr; } }
 
     .tag-registry-preview { margin-top:8px; padding:10px 12px; border:1px solid #bfdbfe; border-radius:8px; background:#eff6ff; color:#1e3a8a; font-size:0.78rem; }
     .tag-registry-table { min-width:860px; }
@@ -2029,18 +2034,36 @@
                     </div>
                   </div>
 
-                  <!-- KAMERA LANGSUNG DI WEB (ZERO GALLERY STORAGE) -->
-                  <div class="form-group">
-                    <label class="form-label">Foto Bukti Fisik &amp; Label (Wajib — Tidak Masuk Galeri HP)</label>
-                    <div class="cam-box">
-                      <div style="display:flex; gap:6px; justify-content:center; flex-wrap:wrap;">
-                        <button type="button" class="btn btn-dark btn-sm" onclick="openLiveCamera('insp')">Buka Kamera Live (Tanpa Galeri)</button>
-                        <button type="button" class="btn btn-light btn-sm" onclick="triggerFallbackFile('insp')">Upload File Cadangan</button>
+                  <!-- DUA FOTO WAJIB UNTUK SETIAP INPUT INSPEKSI -->
+                  <div class="form-group" style="grid-column:1/-1;">
+                    <label class="form-label">Dokumentasi Foto Inspeksi (Wajib 2 Foto — Tidak Masuk Galeri HP)</label>
+                    <div class="insp-photo-pair">
+                      <div class="insp-photo-slot">
+                        <div class="form-label">Foto 1 — Bukti Fisik / Detail Material</div>
+                        <div class="cam-box">
+                          <div style="display:flex; gap:6px; justify-content:center; flex-wrap:wrap;">
+                            <button type="button" class="btn btn-dark btn-sm" onclick="openLiveCamera('insp')">Buka Kamera Foto 1</button>
+                            <button type="button" class="btn btn-light btn-sm" onclick="triggerFallbackFile('insp')">Upload Foto 1</button>
+                          </div>
+                          <div style="font-size:0.71rem; color:var(--slate-500); margin-top:4px;">Foto kondisi fisik atau detail material.</div>
+                          <img id="inspPhotoPreview" class="cam-preview" alt="Preview Foto 1 Bukti Fisik" />
+                          <input type="file" id="inspFallbackInput" accept="image/*" style="display:none" onchange="handleFallbackFile(event, 'insp')" />
+                        </div>
                       </div>
-                      <div style="font-size:0.71rem; color:var(--slate-500); margin-top:4px;">Otomatis diberi stempel watermark Kode Tag Fisik, Kode Item, Petugas &amp; Jam WIB</div>
-                      <img id="inspPhotoPreview" class="cam-preview" alt="Hasil Foto Watermark" />
-                      <input type="file" id="inspFallbackInput" accept="image/*" style="display:none" onchange="handleFallbackFile(event, 'insp')" />
+                      <div class="insp-photo-slot">
+                        <div class="form-label">Foto 2 — Label / Kode Tag Fisik</div>
+                        <div class="cam-box">
+                          <div style="display:flex; gap:6px; justify-content:center; flex-wrap:wrap;">
+                            <button type="button" class="btn btn-dark btn-sm" onclick="openLiveCamera('insp2')">Buka Kamera Foto 2</button>
+                            <button type="button" class="btn btn-light btn-sm" onclick="triggerFallbackFile('insp2')">Upload Foto 2</button>
+                          </div>
+                          <div style="font-size:0.71rem; color:var(--slate-500); margin-top:4px;">Pastikan label dan Kode Tag Fisik terbaca jelas.</div>
+                          <img id="insp2PhotoPreview" class="cam-preview" alt="Preview Foto 2 Label Kode Tag" />
+                          <input type="file" id="insp2FallbackInput" accept="image/*" style="display:none" onchange="handleFallbackFile(event, 'insp2')" />
+                        </div>
+                      </div>
                     </div>
+                    <div style="font-size:0.72rem; color:var(--slate-500); margin-top:5px;">Kedua foto otomatis diberi watermark Kode Tag Fisik, Kode Item, Petugas &amp; Jam WIB. Keduanya wajib sebelum inspeksi dapat disimpan.</div>
                   </div>
                 </div>
 
@@ -2650,7 +2673,7 @@
     let selectedUnits = new Set();
 
     // Captured watermarked images (Base64)
-    let capturedPhotos = { insp: "", rework: "", shipping: "", papua: "", boqDoc: "" };
+    let capturedPhotos = { insp: "", insp2: "", rework: "", shipping: "", papua: "", boqDoc: "" };
     let activeCamTarget = null;
     let activeStream = null;
     let selectedShipIds = new Set();
@@ -2768,7 +2791,10 @@
     // Purchasing hanya boleh membuat/mengubah data di folder Purchase Order.
     // Semua modul lain tetap dapat dilihat sebagai read-only.
     function canInputOperational() {
-      return !!currentUser && currentUser.bisaInput === true && !isPurchasingRole();
+      // PM dan Site Engineer memiliki full operational access. Teknisi tetap
+      // mengikuti flag Bisa_Input, sedangkan Purchasing hanya dapat input di PO.
+      return !!currentUser && !isPurchasingRole() &&
+        (isManagerRole() || (isTechnicianRole() && currentUser.bisaInput === true));
     }
 
     // Helper: Kode Singkatan Area Bangunan (OFC, WKS, dll)
@@ -3513,9 +3539,9 @@ Area akan dihapus dari daftar pilihan. Data BOQ (${linkedBoq} item) dan log insp
         poInput: "Purchase Order — Input PO",
         mirList: "Purchase Order — Daftar Material Inspection Receiving",
         poPdf: "Purchase Order — Cetak PDF",
-        inspection: currentUser.role === "PM"
-          ? "Input Inspeksi QA/QC (Tidak Tersedia untuk PM)"
-          : (isManagerRole() ? "Input Inspeksi QA/QC Jakarta" : "Input Inspeksi QA/QC — Workshop Jakarta"),
+        inspection: isManagerRole()
+          ? "Input Inspeksi QA/QC Jakarta"
+          : "Input Inspeksi QA/QC — Workshop Jakarta",
         approval: "Approval & Verifikasi Fabrikasi Jakarta",
         shipping: "Pengiriman Material Jakarta ke Papua",
         papua: "QC Incoming Site Papua",
@@ -4373,7 +4399,7 @@ Area akan dihapus dari daftar pilihan. Data BOQ (${linkedBoq} item) dan log insp
           if (l.statusTracking === "Dalam Pengiriman") trkPill = "pill-blue";
           if (l.statusTracking === "QC Incoming Papua") trkPill = "pill-purple";
           const inputAudit = getActorAuditParts(l.diinputOleh);
-          const hasPhoto = l.fotoQcOk || l.fotoTemuanNg || l.fotoAfterRepair || l.fotoShipping || l.fotoIncomingPapua;
+          const hasPhoto = l.fotoQcOk || l.fotoQcOk2 || l.fotoTemuanNg || l.fotoTemuanNg2 || l.fotoAfterRepair || l.fotoShipping || l.fotoIncomingPapua;
 
           return `
             <tr>
@@ -4608,7 +4634,8 @@ Area akan dihapus dari daftar pilihan. Data BOQ (${linkedBoq} item) dan log insp
     function setupInspectionView() {
       const canInput = canInputOperational();
       document.getElementById("workshopInputCard").style.display = canInput ? "block" : "none";
-      document.getElementById("pmNoticeBanner").style.display = currentUser.role === "PM" ? "block" : "none";
+      // PM sekarang memiliki hak input operasional penuh seperti Site Engineer.
+      document.getElementById("pmNoticeBanner").style.display = "none";
       const purchasingNotice = document.getElementById("purchasingInspectionReadOnlyNote");
       if (purchasingNotice) purchasingNotice.style.display = isPurchasingRole() ? "block" : "none";
 
@@ -4669,8 +4696,15 @@ Area akan dihapus dari daftar pilihan. Data BOQ (${linkedBoq} item) dan log insp
     function clearInspectionItemSelection(message) {
       selectedUnits.clear();
       capturedPhotos.insp = "";
+      capturedPhotos.insp2 = "";
       const preview = document.getElementById("inspPhotoPreview");
+      const preview2 = document.getElementById("insp2PhotoPreview");
       if (preview) { preview.removeAttribute("src"); preview.style.display = "none"; }
+      if (preview2) { preview2.removeAttribute("src"); preview2.style.display = "none"; }
+      const fallback1 = document.getElementById("inspFallbackInput");
+      const fallback2 = document.getElementById("insp2FallbackInput");
+      if (fallback1) fallback1.value = "";
+      if (fallback2) fallback2.value = "";
       const unitMenu = document.getElementById("unitDropdownMenu");
       if (unitMenu) unitMenu.classList.remove("open");
       const unitList = document.getElementById("unitDropdownList");
@@ -4752,8 +4786,15 @@ Area akan dihapus dari daftar pilihan. Data BOQ (${linkedBoq} item) dan log insp
       else if (welderSelect) welderSelect.value = "";
       selectedUnits.clear();
       capturedPhotos.insp = "";
+      capturedPhotos.insp2 = "";
       const preview = document.getElementById("inspPhotoPreview");
+      const preview2 = document.getElementById("insp2PhotoPreview");
       if (preview) { preview.removeAttribute("src"); preview.style.display = "none"; }
+      if (preview2) { preview2.removeAttribute("src"); preview2.style.display = "none"; }
+      const fallback1 = document.getElementById("inspFallbackInput");
+      const fallback2 = document.getElementById("insp2FallbackInput");
+      if (fallback1) fallback1.value = "";
+      if (fallback2) fallback2.value = "";
       document.getElementById("fInspCatatan").value = "";
       const submitBtn = document.getElementById("btnSubmitInsp");
       if (submitBtn) submitBtn.disabled = false;
@@ -5884,8 +5925,11 @@ Area akan dihapus dari daftar pilihan. Data BOQ (${linkedBoq} item) dan log insp
         alert("Silakan pilih minimal 1 nomor unit pada dropdown pilihan unit terlebih dahulu!");
         return;
       }
-      if (!capturedPhotos.insp) {
-        alert("Wajib mengambil foto bukti fisik & label menggunakan kamera terlebih dahulu!");
+      if (!capturedPhotos.insp || !capturedPhotos.insp2) {
+        const missingPhoto = !capturedPhotos.insp && !capturedPhotos.insp2
+          ? "Foto 1 (Bukti Fisik/Detail Material) dan Foto 2 (Label/Kode Tag Fisik)"
+          : (!capturedPhotos.insp ? "Foto 1 (Bukti Fisik/Detail Material)" : "Foto 2 (Label/Kode Tag Fisik)");
+        alert("Inspeksi wajib dilengkapi dua foto. Silakan ambil atau unggah " + missingPhoto + " terlebih dahulu.");
         return;
       }
       if (!apiUrl || !apiUrl.startsWith("http")) {
@@ -5923,7 +5967,9 @@ Area akan dihapus dari daftar pilihan. Data BOQ (${linkedBoq} item) dan log insp
         catatanInspeksi: catatan,
         welder,
         fotoQcOk: statusQc === "OK" ? capturedPhotos.insp : "",
+        fotoQcOk2: statusQc === "OK" ? capturedPhotos.insp2 : "",
         fotoTemuanNg: statusQc === "Rework" ? capturedPhotos.insp : "",
+        fotoTemuanNg2: statusQc === "Rework" ? capturedPhotos.insp2 : "",
         fotoAfterRepair: "",
         catatanRepair: "",
         diinputOleh: `${currentUser.nama} (${nowStr})`,
@@ -5952,6 +5998,7 @@ Area akan dihapus dari daftar pilihan. Data BOQ (${linkedBoq} item) dan log insp
             catatanInspeksi: catatan,
             welder,
             fotoBase64: capturedPhotos.insp,
+            fotoBase64Second: capturedPhotos.insp2,
             userName: currentUser.nama
           })
         });
@@ -5963,7 +6010,9 @@ Area akan dihapus dari daftar pilihan. Data BOQ (${linkedBoq} item) dan log insp
 
         newLog.idLog = data.idLog || newLog.idLog;
         if (data.fotoQcOk) newLog.fotoQcOk = data.fotoQcOk;
+        if (data.fotoQcOk2) newLog.fotoQcOk2 = data.fotoQcOk2;
         if (data.fotoTemuanNg) newLog.fotoTemuanNg = data.fotoTemuanNg;
+        if (data.fotoTemuanNg2) newLog.fotoTemuanNg2 = data.fotoTemuanNg2;
         logs.unshift(newLog);
         if (welder) {
           inspectionOverrides[newLog.idLog] = {...(inspectionOverrides[newLog.idLog] || {}), welder};
@@ -5973,8 +6022,15 @@ Area akan dihapus dari daftar pilihan. Data BOQ (${linkedBoq} item) dan log insp
 
         document.getElementById("fInspCatatan").value = "";
         capturedPhotos.insp = "";
+        capturedPhotos.insp2 = "";
         const prev = document.getElementById("inspPhotoPreview");
-        prev.src = ""; prev.style.display = "none";
+        const prev2 = document.getElementById("insp2PhotoPreview");
+        if (prev) { prev.removeAttribute("src"); prev.style.display = "none"; }
+        if (prev2) { prev2.removeAttribute("src"); prev2.style.display = "none"; }
+        const fallback1 = document.getElementById("inspFallbackInput");
+        const fallback2 = document.getElementById("insp2FallbackInput");
+        if (fallback1) fallback1.value = "";
+        if (fallback2) fallback2.value = "";
 
         // Successful inspection saves run silently; validation and error alerts remain active.
         onInspItemChange();
@@ -6076,7 +6132,7 @@ Area akan dihapus dari daftar pilihan. Data BOQ (${linkedBoq} item) dan log insp
           if (l.statusApproval === "Rework") appPill = "pill-red";
           const inputAudit = getActorAuditParts(l.diinputOleh);
           const approvalAudit = getActorAuditParts(l.approvedBy);
-          const hasAnyPhoto = l.fotoQcOk || l.fotoTemuanNg || l.fotoAfterRepair || l.fotoShipping || l.fotoIncomingPapua;
+          const hasAnyPhoto = l.fotoQcOk || l.fotoQcOk2 || l.fotoTemuanNg || l.fotoTemuanNg2 || l.fotoAfterRepair || l.fotoShipping || l.fotoIncomingPapua;
           return `
             <tr>
               <td><span class="tag-code">${l.tagBundel || "-"}</span></td>
@@ -6895,7 +6951,7 @@ Area akan dihapus dari daftar pilihan. Data BOQ (${linkedBoq} item) dan log insp
     }
 
     function triggerFallbackFile(targetKey) {
-      const map = { insp: "inspFallbackInput", rework: "rwFallbackInput", shipping: "shipFallbackInput", papua: "papuaFallbackInput" };
+      const map = { insp: "inspFallbackInput", insp2: "insp2FallbackInput", rework: "rwFallbackInput", shipping: "shipFallbackInput", papua: "papuaFallbackInput" };
       document.getElementById(map[targetKey]).click();
     }
 
@@ -6926,16 +6982,18 @@ Area akan dihapus dari daftar pilihan. Data BOQ (${linkedBoq} item) dan log insp
       const ts = `${now.getFullYear()}-${pad(now.getMonth()+1)}-${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())} WIB`;
       const userStr = currentUser ? currentUser.nama : "User";
 
-      if (targetKey === "insp") {
+      if (targetKey === "insp" || targetKey === "insp2") {
         const bldg = document.getElementById("fInspBangunan").value.toUpperCase();
         const kode = document.getElementById("fInspKode").value;
         const tag = document.getElementById("nextBundleBadge").dataset.tag || "-";
         const st = document.getElementById("fInspStatusQc").value === "OK" ? "LOLOS QA/QC (OK)" : "REWORK (NG)";
         const uArr = Array.from(selectedUnits).sort();
         const uTxt = uArr.length > 0 ? `${uArr[0]}..${uArr[uArr.length-1]} (${uArr.length} Unit)` : "0 Unit";
+        const photoLabel = targetKey === "insp2" ? "FOTO 2 — LABEL / KODE TAG FISIK" : "FOTO 1 — BUKTI FISIK / DETAIL MATERIAL";
         return [
           `LNG TANGGUH — BANGUNAN ${bldg} | KODE TAG FISIK: ${tag}`,
           `ITEM: ${kode} | UNIT: ${uTxt} | STATUS: ${st}`,
+          photoLabel,
           `INSPEKTOR: ${userStr} | ${ts}`
         ];
       }
@@ -6989,7 +7047,7 @@ Area akan dihapus dari daftar pilihan. Data BOQ (${linkedBoq} item) dan log insp
       const finalDataUrl = canvas.toDataURL("image/jpeg", 0.78);
       capturedPhotos[targetKey] = finalDataUrl;
 
-      const prevMap = { insp: "inspPhotoPreview", rework: "rwPhotoPreview", shipping: "shipPhotoPreview", papua: "papuaPhotoPreview" };
+      const prevMap = { insp: "inspPhotoPreview", insp2: "insp2PhotoPreview", rework: "rwPhotoPreview", shipping: "shipPhotoPreview", papua: "papuaPhotoPreview" };
       const prevEl = document.getElementById(prevMap[targetKey]);
       if (prevEl) {
         prevEl.src = finalDataUrl;
@@ -7414,9 +7472,9 @@ Area akan dihapus dari daftar pilihan. Data BOQ (${linkedBoq} item) dan log insp
       `;
 
       const slots = [
-        { title: "1. Foto Temuan NG Awal (Workshop)", url: l.fotoTemuanNg, note: l.catatanInspeksi },
-        { title: "2. Foto After Repair (Perbaikan)", url: l.fotoAfterRepair, note: l.catatanRepair },
-        { title: "3. Foto Lolos QA/QC Jakarta", url: l.fotoQcOk, note: l.catatanInspeksi },
+        { title: "1. Foto Bukti Fisik / Detail Material", url: l.fotoTemuanNg || l.fotoQcOk, note: l.catatanInspeksi },
+        { title: "2. Foto Label / Kode Tag Fisik", url: l.fotoTemuanNg2 || l.fotoQcOk2, note: "Dokumentasi label identitas material" },
+        { title: "3. Foto After Repair (Perbaikan)", url: l.fotoAfterRepair, note: l.catatanRepair },
         { title: "4. Foto Loading / Segel Kontainer", url: l.fotoShipping, note: l.noKontainer ? `Kontainer: ${l.noKontainer} (${l.tglBerangkat})` : "" },
         { title: "5. Foto QC Incoming Site Papua", url: l.fotoIncomingPapua, note: l.kondisiPapua ? `${l.kondisiPapua} — ${l.catatanPapua}` : "" }
       ].filter(s => s.url);
